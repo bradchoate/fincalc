@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.134.1] — 2026-12-01
+
+- FINC-250 The test suite now loads every calculator page and fails if one hits a script error (no visible change to the pages).
+
 ## [0.134.0] — 2026-12-01
 
 - FINC-237 Compound interest shows the contribution period (per week, every 2 weeks, twice a month, per month, per quarter, per year) inline after the Contribution amount instead of under Advanced.
