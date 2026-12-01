@@ -13,12 +13,12 @@ export const CONTRIB_PERIODS = {
   annually: 1,
 };
 const CONTRIB_OPTIONS = [
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'biweekly', label: 'Biweekly' },
-  { value: 'semimonthly', label: 'Semimonthly' },
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'quarterly', label: 'Quarterly' },
-  { value: 'annually', label: 'Annually' },
+  { value: 'weekly', label: 'per week' },
+  { value: 'biweekly', label: 'every 2 weeks' },
+  { value: 'semimonthly', label: 'twice a month' },
+  { value: 'monthly', label: 'per month' },
+  { value: 'quarterly', label: 'per quarter' },
+  { value: 'annually', label: 'per year' },
 ];
 const CONTRIB_UNIT = {
   weekly: 'a week',
@@ -92,7 +92,15 @@ export const COMPOUND_FIELDS = [
     kind: 'money',
     default: 500,
     slider: { min: 0, max: 100000, step: 50, curve: 2 },
-    hint: 'What you add each time you contribute, as often as Contribution frequency says (monthly unless you change it; end or beginning of the period, set below). Enter 0 for a one-time lump sum.',
+    hint: 'What you add each time you contribute, as often as the period beside it says (per month unless you change it; end or beginning of the period, set below). Enter 0 for a one-time lump sum.',
+  },
+  {
+    id: 'contribFrequency',
+    label: 'Contribution frequency',
+    kind: 'choice',
+    default: 'monthly',
+    hint: 'The period beside the amount is how often you contribute it. Per week is 52 times a year, every 2 weeks 26, twice a month 24, per quarter 4 and per year once. Each deposit is placed at its real time in the year, so a weekly saver earns a little more than the same yearly total added monthly.',
+    options: CONTRIB_OPTIONS,
   },
   {
     id: 'years',
@@ -108,15 +116,6 @@ export const COMPOUND_FIELDS = [
     kind: 'months',
     default: 0,
     hint: 'Extra months on top of Years, 0–11. 18 months is 1 year and 6 months.',
-  },
-  {
-    id: 'contribFrequency',
-    advanced: true,
-    label: 'Contribution frequency',
-    kind: 'choice',
-    default: 'monthly',
-    hint: 'How often the contribution above is made. Weekly is 52 times a year, biweekly 26 (every two weeks), semimonthly 24 (twice a month), quarterly 4 and annually once. Each deposit is placed at its real time in the year, so a weekly saver earns a little more than the same yearly total added monthly.',
-    options: CONTRIB_OPTIONS,
   },
   {
     id: 'annual',

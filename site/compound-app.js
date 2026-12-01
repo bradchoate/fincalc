@@ -180,6 +180,35 @@ for (const f of COMPOUND_FIELDS) {
   else group.insertBefore(label, advanced);
 }
 
+// The contribution period sits inline after the Contribution amount, so it is seen without opening Advanced.
+// One field then holds two controls, so it cannot stay a <label>: each control is named on its own, and the
+// period's help text moves inside the amount's, behind the one "?".
+{
+  const amount = inputs.monthly;
+  const freq = inputs.contribFrequency;
+  const own = freq.parentElement;
+  const field = document.createElement('div');
+  field.className = 'field m-field-pair';
+  const wrapper = amount.parentElement;
+  field.append(...wrapper.childNodes);
+  wrapper.replaceWith(field);
+  const caption = field.querySelector(':scope > span');
+  const name = document.createElement('label');
+  name.htmlFor = amount.id;
+  name.textContent = caption.firstChild.textContent;
+  caption.firstChild.replaceWith(name);
+  amount.setAttribute('aria-label', 'Contribution');
+  freq.setAttribute('aria-label', 'Contribution frequency');
+  const pair = document.createElement('div');
+  pair.className = 'm-amount-freq';
+  amount.before(pair);
+  pair.append(amount, freq);
+  const help = own.querySelector('.hint-text');
+  help.className = 'm-hint-more';
+  field.querySelector('.hint-text').append(help);
+  own.remove();
+}
+
 // A box read as a number; a half-typed one is NaN, and a blank months box counts as 0 in the term arithmetic.
 const num = (el) => parseNumber(el.value);
 

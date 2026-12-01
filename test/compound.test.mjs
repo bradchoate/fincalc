@@ -1136,7 +1136,7 @@ test('Basics come first, then the advanced inputs, and advancedChanged names wha
     await import('../site/compound.js');
   assert.deepEqual(
     COMPOUND_FIELDS.filter((f) => !f.advanced).map((f) => f.id),
-    ['start', 'monthly', 'years', 'months', 'rate'],
+    ['start', 'monthly', 'contribFrequency', 'years', 'months', 'rate'],
   );
   const v = compoundDefaults();
   assert.deepEqual(advancedChanged(v), []);
