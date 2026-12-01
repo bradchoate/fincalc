@@ -13,6 +13,10 @@ The JavaScript, HTML, CSS and tests are formatted with [Prettier](https://pretti
 
 A branch cut before the formatting landed conflicts with it on nearly every line. To bring one up to date: merge the commit just before the formatting commit and resolve as usual, run `npm run format` and commit, then merge the formatting commit with `git merge -s ours <sha>` (the branch is already formatted, so its side is the right one), and finally merge the rest of the base branch.
 
+### The page load check
+
+`test/pages.test.mjs` loads every `site/*.html` page in [jsdom](https://github.com/jsdom/jsdom) and runs its scripts (`scripts/load-page.mjs`), so a page that crashes fails `npm test`; a new page is picked up without any change. To see one page's errors, run `node scripts/load-page.mjs site/<page>.html`. It checks that the scripts start cleanly, not layout or what happens on a click. jsdom has no layout engine and lacks some browser APIs: if a page starts using one it lacks, add a stand-in to the loader.
+
 ### Adding to the compound interest calculator
 
 Put a feature's tests in their own file, `test/compound-<name>.test.mjs`, the way the rent vs own page does. `test/compound.test.mjs` is for the core model; every branch appending to the end of it is what made them all conflict there.
