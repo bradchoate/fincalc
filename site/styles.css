@@ -2350,3 +2350,21 @@ input[type='range'].out-of-range {
   accent-color: var(--muted);
   opacity: 0.6;
 }
+
+.m-share {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+.m-share-opt {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.m-share-card svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.4rem;
+}

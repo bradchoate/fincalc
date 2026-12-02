@@ -5,6 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Compound interest calculator</title>
     <meta name="theme-color" content="#12151c" media="(prefers-color-scheme: dark)" />
+    <meta
+      name="description"
+      content="See how a starting balance and regular contributions grow when the interest you earn earns interest too."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Compound interest calculator" />
+    <meta
+      property="og:description"
+      content="See how your savings could grow. Open this plan and change the numbers."
+    />
+    <meta property="og:url" content="https://rightdesign.github.io/fincalc/compound.html" />
+    <meta property="og:image" content="https://rightdesign.github.io/fincalc/share-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Compound interest calculator" />
+    <meta name="twitter:image" content="https://rightdesign.github.io/fincalc/share-card.png" />
     <link rel="stylesheet" href="styles.css" />
     <script type="module" src="menu.js"></script>
     <script type="module" src="compound-app.js"></script>
@@ -38,9 +55,32 @@
             <button type="button" id="compound-copy" class="ghost">
               Copy link to these inputs
             </button>
+            <button type="button" id="compound-share" class="ghost" aria-expanded="false">
+              Share my plan
+            </button>
             <button type="button" id="compound-reset" class="ghost">Reset</button>
             <span id="compound-message" role="status"></span>
           </p>
+          <section
+            class="no-print m-share"
+            id="compound-share-panel"
+            aria-label="Share my plan"
+            hidden
+          >
+            <label class="m-share-opt">
+              <input type="checkbox" id="compound-share-start" />
+              Include my starting balance
+            </label>
+            <p class="field-note" id="compound-share-note"></p>
+            <div id="compound-share-card" class="m-share-card"></div>
+            <p class="m-actions">
+              <button type="button" id="compound-share-copy" class="ghost">Copy link</button>
+              <button type="button" id="compound-share-download" class="ghost">
+                Download image
+              </button>
+              <button type="button" id="compound-share-native" class="ghost" hidden>Share…</button>
+            </p>
+          </section>
         </div>
         <div class="m-results-col" id="compound-results-col">
           <section id="compound-results" aria-live="polite"></section>

@@ -7,6 +7,7 @@ import {
   crossoverYear,
   stopYear,
 } from './compound-chart.js';
+import { CARD_H, CARD_W, cardSvg, shareCard, shareLink } from './compound-share.js';
 import { groupWhileTyping } from './grouping.js';
 import { csvFilename, tableCsv } from './export.js';
 import { groupAmount } from './mortgage.js';
@@ -695,3 +696,90 @@ document.getElementById('compound-copy').addEventListener('click', async () => {
     say('Copy failed; copy the address from the browser bar instead.');
   }
 });
+
+// Share my plan: a card (image) and a link carrying the inputs. The starting balance stays out of
+// both unless the box is ticked.
+const sharePanel = document.getElementById('compound-share-panel');
+const shareButton = document.getElementById('compound-share');
+const shareStart = document.getElementById('compound-share-start');
+const shareNative = document.getElementById('compound-share-native');
+const includeStart = () => shareStart.checked;
+
+function renderShare() {
+  const v = values();
+  if (sharePanel.hidden || invalidCompound(v).length) return;
+  document.getElementById('compound-share-card').innerHTML = cardSvg(v, includeStart());
+  document.getElementById('compound-share-note').textContent = includeStart()
+    ? 'The card and link include your starting balance.'
+    : 'Your starting balance is left out: the card and link calculate as if it were $0, so the number is lower than your own result.';
+}
+
+// The card as a PNG file, drawn through a canvas.
+function cardPng() {
+  const url = URL.createObjectURL(
+    new Blob([cardSvg(values(), includeStart())], { type: 'image/svg+xml' }),
+  );
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = CARD_W;
+      canvas.height = CARD_H;
+      canvas.getContext('2d').drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('no image'))), 'image/png');
+    };
+    img.onerror = () => reject(new Error('no image'));
+    img.src = url;
+  });
+}
+
+shareButton.addEventListener('click', () => {
+  sharePanel.hidden = !sharePanel.hidden;
+  shareButton.setAttribute('aria-expanded', String(!sharePanel.hidden));
+  renderShare();
+});
+shareStart.addEventListener('change', renderShare);
+form.addEventListener('input', renderShare);
+document.getElementById('compound-share-copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(shareLink(values(), includeStart(), location.href));
+    say('Link copied.');
+  } catch {
+    say('Copy failed; copy the address from the browser bar instead.');
+  }
+});
+document.getElementById('compound-share-download').addEventListener('click', async () => {
+  try {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(await cardPng());
+    a.download = 'my-compound-interest-plan.png';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  } catch {
+    say('Could not make the image on this browser.');
+  }
+});
+if (navigator.share) {
+  shareNative.hidden = false;
+  shareNative.addEventListener('click', async () => {
+    const v = values();
+    const data = {
+      title: shareCard(v, includeStart()).title,
+      url: shareLink(v, includeStart(), location.href),
+    };
+    try {
+      const file = new File([await cardPng()], 'my-compound-interest-plan.png', {
+        type: 'image/png',
+      });
+      if (navigator.canShare?.({ files: [file] })) data.files = [file];
+    } catch {
+      /* share the link alone */
+    }
+    try {
+      await navigator.share(data);
+    } catch {
+      /* cancelled */
+    }
+  });
+}
