@@ -391,27 +391,28 @@ export function sliderPos(f, n) {
   return Math.round(t ** (1 / curve) * SLIDER_STEPS);
 }
 
-// A preset sets only the inputs it names (its label spells them out) and leaves the rest as the user had them.
+// A preset sets only the inputs it names (its label spells them out; "$X/month" also sets the contribution
+// frequency to monthly) and leaves the rest as the user had them.
 export const COMPOUND_PRESETS = [
   {
     id: 'retirement',
     label: 'Retirement saver: $500/month, 7%, 30 years',
-    values: { monthly: 500, rate: 7, years: 30 },
+    values: { monthly: 500, contribFrequency: 'monthly', rate: 7, years: 30 },
   },
   {
     id: 'first100k',
     label: 'First $100K: $250/month, 7%, 15 years',
-    values: { monthly: 250, rate: 7, years: 15 },
+    values: { monthly: 250, contribFrequency: 'monthly', rate: 7, years: 15 },
   },
   {
     id: 'college',
     label: 'College fund: $300/month, 6%, 18 years',
-    values: { monthly: 300, rate: 6, years: 18 },
+    values: { monthly: 300, contribFrequency: 'monthly', rate: 6, years: 18 },
   },
   {
     id: 'stopearly',
     label: 'Contribute, then let it grow: $500/month, 7%, contribute 20 years, 30 years',
-    values: { monthly: 500, rate: 7, contributeYears: 20, years: 30 },
+    values: { monthly: 500, contribFrequency: 'monthly', rate: 7, contributeYears: 20, years: 30 },
   },
 ];
 

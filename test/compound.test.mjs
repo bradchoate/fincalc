@@ -133,13 +133,14 @@ test('a preset names every input it sets, and sets only those', () => {
     rate: (n) => `${n}%`,
     years: (n) => `${n} years`,
     contributeYears: (n) => `contribute ${n} years`,
+    contribFrequency: (f) => (f === 'monthly' ? '/month' : f),
   };
   for (const p of COMPOUND_PRESETS) {
     assert.deepEqual(
       Object.keys(p.values).sort(),
       p.id === 'stopearly'
-        ? ['contributeYears', 'monthly', 'rate', 'years']
-        : ['monthly', 'rate', 'years'],
+        ? ['contribFrequency', 'contributeYears', 'monthly', 'rate', 'years']
+        : ['contribFrequency', 'monthly', 'rate', 'years'],
       p.id,
     );
     for (const [id, n] of Object.entries(p.values))
@@ -150,6 +151,13 @@ test('a preset names every input it sets, and sets only those', () => {
   const applied = { ...mine, ...COMPOUND_PRESETS[0].values };
   assert.equal(applied.start, 2500);
   assert.equal(applied.frequency, 'annually');
+  // A "$X/month" preset applied over a weekly plan makes it monthly, as the button says.
+  for (const p of COMPOUND_PRESETS)
+    assert.equal(
+      { ...mine, contribFrequency: 'weekly', ...p.values }.contribFrequency,
+      'monthly',
+      p.id,
+    );
   assert.deepEqual(decodeCompound(encodeCompound(applied)), applied);
 });
 
