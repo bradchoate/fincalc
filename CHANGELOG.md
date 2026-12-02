@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.144.0] — 2026-12-02
+
+- FINC-246 The compound calculator has a "What do I need?" mode that solves for the contribution needed to reach a target balance, shows how far short your current plan falls, and keeps the mode and target in the shareable link.
+
 ## [0.143.3] — 2026-12-02
 
 - FINC-252 The "Time to double" tile and the Rule of 72 explainer now include the tax on a Taxable: stocks account, and the doubling time for Taxable: interest now agrees with the balances on the page.
