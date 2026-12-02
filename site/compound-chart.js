@@ -1,7 +1,7 @@
 // Stacked area chart for the compound interest calculator: what you put in on the bottom, the
 // interest it has earned stacked on top. Pure (data in, strings out). rows: [{ year, contributions,
 // totalContributed, totalInterest, balance }]. compound-app.js wires the hover and tap tooltip.
-import { monthsText, yearLabel } from './compound.js';
+import { ageLabel, monthsText, yearLabel } from './compound.js';
 import { milestones } from './compound-play.js';
 
 const W = 720;
@@ -29,7 +29,7 @@ export function stopYear(rows) {
 
 // Tooltip lines for one year; the same figures as that year's row in the table. After the stop
 // year it also says that year's $0 contribution and the interest it earned.
-export function compoundTip(row, fmt, stop = null) {
+export function compoundTip(row, fmt, stop = null, age = null) {
   const lines = [
     ['Balance', fmt(row.balance)],
     ['Put in to date', fmt(row.totalContributed)],
@@ -41,7 +41,10 @@ export function compoundTip(row, fmt, stop = null) {
       ['Put in this year', fmt(row.contributions)],
       ['Interest this year', fmt(row.interest)],
     );
-  return { title: `Year ${yearLabel(row.year)}`, lines };
+  return {
+    title: `Year ${yearLabel(row.year)}${age === null ? '' : ` \u00b7 age ${ageLabel(age, row.year)}`}`,
+    lines,
+  };
 }
 
 // Chart x position (0..1 across the plot) of each year, for snapping a pointer to the nearest year.
@@ -107,6 +110,7 @@ export function compoundChartHtml(
   target = null,
   yearly = null,
   doubling = null,
+  age = null,
 ) {
   const last = rows[rows.length - 1];
   const xs = [0, ...rows.map((r) => r.year)];
@@ -132,9 +136,9 @@ export function compoundChartHtml(
   }
   const step = last.year <= 10 ? 1 : last.year <= 30 ? 5 : 10;
   for (let y = 0; y <= last.year; y += step) {
-    svg += `<text x="${f(sx(y))}" y="${H - 12}" text-anchor="${y === 0 ? 'start' : 'middle'}" font-size="13">${y === 0 ? 'Today' : y}</text>`;
+    svg += `<text x="${f(sx(y))}" y="${H - 12}" text-anchor="${y === 0 ? 'start' : 'middle'}" font-size="13">${age === null ? (y === 0 ? 'Today' : y) : y === 0 ? `Age ${age}` : ageLabel(age, y)}</text>`;
   }
-  svg += `<text x="${W - PAD.r}" y="${H - 12}" text-anchor="end" font-size="13" class="cc-edge">${last.year % step === 0 ? '' : `Year ${yearLabel(last.year)}`}</text>`;
+  svg += `<text x="${W - PAD.r}" y="${H - 12}" text-anchor="end" font-size="13" class="cc-edge">${last.year % step === 0 ? '' : age === null ? `Year ${yearLabel(last.year)}` : `Age ${ageLabel(age, last.year)}`}</text>`;
   svg += `<clipPath id="cc-reveal"><rect class="cc-reveal" x="0" y="0" width="${W}" height="${H}"/></clipPath><g clip-path="url(#cc-reveal)">`;
   svg += `<path d="${line(bal)}${base}" style="fill:var(--series-2);fill-opacity:0.45;stroke:var(--series-2)" stroke-width="2"/>`;
   svg += `<path d="${line(put)}${base}" style="fill:var(--series-1);fill-opacity:0.6;stroke:var(--series-1)" stroke-width="2"/>`;
@@ -352,7 +356,7 @@ export function compoundChartHtml(
   const doublingText = dots.length
     ? ` Your balance reaches ${dots.map((d) => `${d.multiple} times your starting balance at ${d.year.toFixed(1)} years`).join(', ')}, marked on the line.`
     : '';
-  const description = `Stacked area chart over ${monthsText(Math.round(last.year * 12))}. What you put in grows to ${fmt(last.totalContributed)} and the interest earned on top of it reaches ${fmt(last.totalInterest)}, for a balance of ${fmt(last.balance)} in year ${yearLabel(last.year)}. ${crossText}${stopText}${bandText}${targetText}${doublingText} The full values for every year are in the table below.`;
+  const description = `Stacked area chart over ${monthsText(Math.round(last.year * 12))}. What you put in grows to ${fmt(last.totalContributed)} and the interest earned on top of it reaches ${fmt(last.totalInterest)}, for a balance of ${fmt(last.balance)} in year ${yearLabel(last.year)}. ${crossText}${stopText}${bandText}${targetText}${doublingText} ${age === null ? '' : ` The horizontal axis is your age, starting at ${age} today.`} The full values for every year are in the table below.`;
   const play = `<div class="cc-play no-print"><button type="button" class="ghost cc-play-btn">Play</button><button type="button" class="ghost cc-skip-btn" disabled>Skip to end</button><span class="cc-readout" aria-hidden="true"></span></div>`;
   const msList = groups.length
     ? `<ol class="cc-ms-list">${groups.map((g) => `<li data-year="${g.year}"><strong>Year ${yearLabel(g.year)}:</strong> ${escape(g.texts.join('; '))}</li>`).join('')}</ol>`

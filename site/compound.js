@@ -67,6 +67,7 @@ export const LIMITS = {
   volatility: { min: 0, max: 40 },
   inflation: { min: -10, max: 30 },
   fee: { min: 0, max: 10 },
+  age: { min: 0, max: 100 },
 };
 
 // Text for the allowed range of a limited input, e.g. "-20 to 30".
@@ -116,6 +117,13 @@ export const COMPOUND_FIELDS = [
     kind: 'months',
     default: 0,
     hint: 'Extra months on top of Years, 0–11. 18 months is 1 year and 6 months.',
+  },
+  {
+    id: 'age',
+    label: 'Your age (optional)',
+    kind: 'age',
+    default: null,
+    hint: `Optional. Your age today, in whole years (0–100). When set, the headline, the chart and the year-by-year table are labeled by age as well as by year, and Until age appears so you can set the end of the term by age instead of Years. Leave it blank for the plain year-by-year view.`,
   },
   {
     id: 'annual',
@@ -428,6 +436,11 @@ export function invalidCompound(v) {
       if (!f.options.some((o) => o.value === x)) bad.push(f.label);
       continue;
     }
+    if (f.kind === 'age') {
+      if (x != null && !(Number.isInteger(x) && x >= LIMITS.age.min && x <= LIMITS.age.max))
+        bad.push(f.label);
+      continue;
+    }
     const lim = LIMITS[f.id];
     if (!Number.isFinite(x) || x < (lim ? lim.min : 0) || (lim && x > lim.max)) bad.push(f.label);
     else if (f.id === 'taxRate' && x > 100) bad.push(f.label);
@@ -480,6 +493,16 @@ export function monthsText(n) {
   ]
     .filter(Boolean)
     .join(' ');
+}
+
+// Whether the plan is labeled by age: a whole-number age was entered.
+export const hasAge = (v) => v.age != null && Number.isFinite(v.age);
+
+// The age after a number of years on the plan (fractional on a partial year), as words: 45, 10 -> "55", 45, 1.5 -> "46 and 6 mo".
+export function ageLabel(age, year) {
+  const months = Math.round(year * 12);
+  const whole = age + Math.floor(months / 12);
+  return months % 12 ? `${whole} and ${months % 12} mo` : String(whole);
 }
 
 // A table or chart year (whole, or fractional on a partial final year) as words: 1.5 -> "1 yr 6 mo", 0.5 -> "6 mo", 3 -> "3".
@@ -1204,23 +1227,24 @@ function stopNote(v) {
 }
 
 export function headline(v, r) {
-  const yrs = monthsText(termMonths(v));
-  if (r.contributed === 0) return `After ${yrs}, nothing has been invested yet.`;
+  const yrs = hasAge(v) ? `age ${ageLabel(v.age, termMonths(v) / 12)}` : monthsText(termMonths(v));
+  const after = hasAge(v) ? 'By' : 'After';
+  if (r.contributed === 0) return `${after} ${yrs}, nothing has been invested yet.`;
   if (r.withdrawn > 0) {
     const today = v.basis === 'today' ? " in today's dollars" : '';
     const end = r.runsOut
-      ? `the money runs out in year ${r.runsOut.year}`
+      ? `the money runs out ${hasAge(v) ? `by age ${ageLabel(v.age, r.runsOut.year)}` : `in year ${r.runsOut.year}`}`
       : `${roundedMoney(r.futureValue)} is left${today}`;
-    return `After ${yrs}, you put in ${usd.format(r.contributed)} and took out ${usd.format(r.withdrawn)}${today}; ${end}.`;
+    return `${after} ${yrs}, you put in ${usd.format(r.contributed)} and took out ${usd.format(r.withdrawn)}${today}; ${end}.`;
   }
   if (v.basis === 'today') {
     const gap =
       r.interest >= 0
         ? `about ${roundedMoney(r.interest)} more than you put in`
         : `about ${roundedMoney(-r.interest)} less than you put in`;
-    return `After ${yrs}, your ${usd.format(r.contributed)} becomes about ${roundedMoney(r.futureValue)} in today's dollars — ${stopNote(v) || gap}.`;
+    return `${after} ${yrs}, your ${usd.format(r.contributed)} becomes about ${roundedMoney(r.futureValue)} in today's dollars — ${stopNote(v) || gap}.`;
   }
-  return `After ${yrs}, your ${usd.format(r.contributed)} becomes about ${roundedMoney(r.futureValue)} — ${stopNote(v) || `about ${roundedMoney(r.interest)} of it is interest`}.`;
+  return `${after} ${yrs}, your ${usd.format(r.contributed)} becomes about ${roundedMoney(r.futureValue)} — ${stopNote(v) || `about ${roundedMoney(r.interest)} of it is interest`}.`;
 }
 
 // First year in which the interest earned that year passes what was put in that year, counting only
@@ -1465,6 +1489,7 @@ export function decodeCompound(text) {
     const n = parseNumber(raw);
     const lim = LIMITS[f.id];
     if (f.id === 'months' && !(Number.isInteger(n) && n <= 11)) continue;
+    if (f.kind === 'age' && !Number.isInteger(n)) continue;
     if (Number.isFinite(n) && n >= (lim ? lim.min : 0) && !(lim && n > lim.max)) v[f.id] = n;
   }
   // A term of zero has nothing to calculate; fall back to the default term.

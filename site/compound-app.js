@@ -32,6 +32,8 @@ import {
   monthsText,
   termMonths,
   yearLabel,
+  ageLabel,
+  hasAge,
   COMPOUND_INPUTS_KEY,
   COMPOUND_PRESETS,
   compoundDefaults,
@@ -186,6 +188,44 @@ for (const f of COMPOUND_FIELDS) {
   else group.insertBefore(label, advanced);
 }
 
+// Until age: the end of the term as an age, kept in step with Years and Months. It exists only while Your age
+// is set; typing a valid one sets Years (and clears Months), and an unusable one leaves the term alone.
+const until = document.createElement('input');
+const untilField = document.createElement('label');
+{
+  untilField.className = 'field m-until';
+  const text = document.createElement('span');
+  text.textContent = 'Until age';
+  until.type = 'text';
+  until.inputMode = 'decimal';
+  until.id = 'field-untilAge';
+  until.name = 'untilAge';
+  untilField.append(text, until);
+  inputs.age.parentElement.after(untilField);
+  untilField.hidden = true;
+  until.addEventListener('input', () => {
+    const n = parseNumber(until.value);
+    const a = parseNumber(inputs.age.value);
+    if (!Number.isInteger(n) || !Number.isInteger(a) || n <= a || n - a > MAX_YEARS) return;
+    inputs.years.value = n - a;
+    inputs.months.value = 0;
+  });
+}
+// Shows the end age for the current term, or hides the box when no age is set. A box being typed in is left alone.
+function syncUntil() {
+  const a = parseNumber(inputs.age.value);
+  const on = Number.isInteger(a);
+  untilField.hidden = !on;
+  if (!on) {
+    until.value = '';
+    return;
+  }
+  if (document.activeElement === until) return;
+  const y = num(inputs.years);
+  const m = num(inputs.months) || 0;
+  until.value = Number.isFinite(y) ? String(Math.round((a + y + m / 12) * 10) / 10) : '';
+}
+
 // The contribution period sits inline after the Contribution amount, so it is seen without opening Advanced.
 // One field then holds two controls, so it cannot stay a <label>: each control is named on its own, and the
 // period's help text moves inside the amount's, behind the one "?".
@@ -246,13 +286,18 @@ function syncContribute() {
 function values() {
   const v = {};
   for (const f of COMPOUND_FIELDS)
-    v[f.id] = f.kind === 'choice' ? inputs[f.id].value : parseNumber(inputs[f.id].value);
+    v[f.id] =
+      f.kind === 'choice'
+        ? inputs[f.id].value
+        : f.kind === 'age' && inputs[f.id].value.trim() === ''
+          ? null
+          : parseNumber(inputs[f.id].value);
   return v;
 }
 
 function writeValues(v) {
   for (const f of COMPOUND_FIELDS) {
-    inputs[f.id].value = f.kind === 'money' ? usd.format(v[f.id]) : v[f.id];
+    inputs[f.id].value = f.kind === 'money' ? usd.format(v[f.id]) : (v[f.id] ?? '');
     const s = sliders[f.id];
     if (s) setSlider(f, v[f.id]);
   }
@@ -337,15 +382,19 @@ function rateBreakdown(v) {
   return parts.length ? `, ${parts.join(', ')}` : '';
 }
 
+// The age to label the chart and table with: the entered age, or null when none is set.
+const ageOf = (v) => (hasAge(v) ? v.age : null);
+
 // The schedule under the results: one row per year or per month, with a CSV of whatever is showing and a print button.
 let schedule = null;
 let scheduleView = 'yearly';
 let scheduleCsv = '';
-function scheduleSection({ r, today, unit, cross, taking }) {
+function scheduleSection({ r, today, unit, cross, taking, age }) {
   const monthly = scheduleView === 'monthly';
   const rows = monthly ? r.months : r.years;
   const cell = (x) => [
     monthly ? x.month : yearLabel(x.year),
+    ...(age === null ? [] : [ageLabel(age, monthly ? x.month / 12 : x.year)]),
     money(x.contributions),
     ...(taking ? [money(x.withdrawals)] : []),
     money(x.interest),
@@ -358,6 +407,7 @@ function scheduleSection({ r, today, unit, cross, taking }) {
     rows: rows.map(cell),
     columns: [
       monthly ? 'Month' : 'Year',
+      ...(age === null ? [] : ['Age']),
       monthly ? 'Contributed this month' : 'Contributed this year',
       ...(taking ? [monthly ? 'Taken out this month' : 'Taken out this year'] : []),
       monthly ? 'Interest this month' : 'Interest this year',
@@ -371,15 +421,15 @@ function scheduleSection({ r, today, unit, cross, taking }) {
 
 function drawSchedule() {
   const host = document.getElementById('compound-schedule');
-  const { caption, today, unit, cross, taking } = schedule;
-  const intCol = taking ? 3 : 2;
+  const { caption, today, unit, cross, taking, age } = schedule;
+  const intCol = (taking ? 3 : 2) + (age === null ? 0 : 1);
   const sec = scheduleSection(schedule);
   const monthly = scheduleView === 'monthly';
   scheduleCsv = tableCsv(sec);
   const body = sec.rows
     .map(
       (row, i) =>
-        `<tr${i === sec.crossRow ? ` class="m-cross" aria-label="Year ${yearLabel(cross)}, the year interest to date passes contributions to date"` : ''}>${row.map((c, j) => `<td${j === intCol ? ' class="m-int"' : j === intCol + 2 ? ' class="m-int m-int-total"' : ''}>${c}</td>`).join('')}</tr>`,
+        `<tr${i === sec.crossRow ? ` class="m-cross" aria-label="Year ${yearLabel(cross)}${age === null ? '' : `, age ${ageLabel(age, cross)}`}, the year interest to date passes contributions to date"` : ''}>${row.map((c, j) => `<td${j === intCol ? ' class="m-int"' : j === intCol + 2 ? ' class="m-int m-int-total"' : ''}>${c}</td>`).join('')}</tr>`,
     )
     .join('');
   const heads = sec.columns
@@ -393,7 +443,7 @@ function drawSchedule() {
       ? ' Below monthly compounding, interest joins the balance only when each compounding period ends.'
       : '';
   host.innerHTML = `<div class="m-schedule-bar no-print"><div class="m-toggle" role="group" aria-label="Schedule detail"><button type="button" data-view="yearly" aria-pressed="${!monthly}">Yearly</button><button type="button" data-view="monthly" aria-pressed="${monthly}">Monthly</button></div> <button type="button" class="ghost" id="compound-csv">Download table (CSV)</button> <button type="button" class="ghost" id="compound-print">Print&hellip;</button></div>
-    <p class="m-table-caption" id="compound-years-caption">${monthly ? caption.replace('Year by year', 'Month by month') : caption}${!monthly && cross ? `. The highlighted row, year ${yearLabel(cross)}, is when interest to date first passes contributions to date.` : ''}${note}</p>
+    <p class="m-table-caption" id="compound-years-caption">${monthly ? caption.replace('Year by year', 'Month by month') : caption}${!monthly && cross ? `. The highlighted row, year ${yearLabel(cross)}${age === null ? '' : ` (age ${ageLabel(age, cross)})`}, is when interest to date first passes contributions to date.` : ''}${note}</p>
     <div class="m-table-wrap"><table class="m-table m-years" aria-labelledby="compound-years-caption"><thead><tr>${heads}</tr></thead><tbody>${body}</tbody></table></div>`;
   for (const b of host.querySelectorAll('[data-view]'))
     b.addEventListener('click', () => {
@@ -420,7 +470,7 @@ function printInputs(v) {
         ? inputs[f.id].selectedOptions[0].textContent
         : f.kind === 'money'
           ? usd.format(v[f.id])
-          : v[f.id];
+          : (v[f.id] ?? 'not set');
     return `<li>${f.label}: <strong>${text}</strong></li>`;
   }).join('');
   return `<div class="print-only m-print-inputs"><h3>Your inputs</h3><ul>${items}</ul></div>`;
@@ -428,6 +478,7 @@ function printInputs(v) {
 
 function render() {
   syncContribute();
+  syncUntil();
   const v = values();
   for (const b of presets.children) {
     const p = COMPOUND_PRESETS.find((x) => x.id === b.dataset.preset);
@@ -552,14 +603,14 @@ function render() {
     ${feeNote}
     ${goal}
     ${sim ? simNote : rangeNote}
-    <div class="m-panelbox">${compoundChartHtml(r.years, money, sim ? { low: sim.low.years, high: sim.high.years, label: '10th to 90th percentile' } : range && { low: range.low.years, high: range.high.years, lowRate: range.lowRate, highRate: range.highRate }, v.basis, v.target > 0 ? v.target : null, yearlyCrossover(r.years, contributionMonths(v)), doubling)}</div>
+    <div class="m-panelbox">${compoundChartHtml(r.years, money, sim ? { low: sim.low.years, high: sim.high.years, label: '10th to 90th percentile' } : range && { low: range.low.years, high: range.high.years, lowRate: range.lowRate, highRate: range.highRate }, v.basis, v.target > 0 ? v.target : null, yearlyCrossover(r.years, contributionMonths(v)), doubling, ageOf(v))}</div>
     <div class="m-table-wrap"><table class="m-table m-stack" id="compound-levers"><caption>What moves the needle: change one thing at a time${unit}. The changes cost different amounts, so compare each gain with the extra you put in.</caption>
       <thead><tr><th scope="col">Change</th><th scope="col">Balance after ${monthsText(termMonths(v))}</th><th scope="col">Difference</th><th scope="col">Extra you put in</th></tr></thead>
       <tbody><tr><th scope="row">Your inputs</th><td>${money(levers.base)}</td><td>&mdash;</td><td>&mdash;</td></tr>${leverRows}</tbody></table></div>
     ${compare}
     <div id="compound-schedule"></div>
     ${faqCard(v, r)}`;
-  schedule = { r, today, unit, cross, caption: yearsCaption(v), taking };
+  schedule = { r, today, unit, cross, caption: yearsCaption(v), taking, age: ageOf(v) };
   drawSchedule();
   for (const t of out.querySelectorAll('.m-stack')) {
     const heads = [...t.querySelectorAll('thead th')].map((h) => h.textContent);
@@ -588,8 +639,8 @@ function render() {
       wrap?.focus({ preventScroll: true });
     });
   explainer.hidden = false;
-  wireChart(out.querySelector('.cc-wrap'), r.years);
-  wirePlay(out.querySelector('.cc-figure'), r.years);
+  wireChart(out.querySelector('.cc-wrap'), r.years, ageOf(v));
+  wirePlay(out.querySelector('.cc-figure'), r.years, ageOf(v));
   for (const b of out.querySelectorAll('.cc-basis button')) {
     b.addEventListener('click', () => {
       if (inputs.basis.value === b.dataset.basis) return;
@@ -602,7 +653,7 @@ function render() {
 }
 
 // Hover, tap and arrow keys show one year's balance, contributions and interest in a tooltip.
-function wireChart(wrap, years) {
+function wireChart(wrap, years, age = null) {
   const points = JSON.parse(wrap.dataset.points);
   const stop = stopYear(years);
   const line = wrap.querySelector('.cc-hover-line');
@@ -614,7 +665,7 @@ function wireChart(wrap, years) {
   const show = (i) => {
     index = Math.max(0, Math.min(points.length - 1, i));
     const p = points[index];
-    const t = compoundTip(years[index], money, stop);
+    const t = compoundTip(years[index], money, stop, age);
     line.setAttribute('x1', p.x * vw);
     line.setAttribute('x2', p.x * vw);
     dot.setAttribute('cx', p.x * vw);
@@ -662,7 +713,7 @@ const liveRegions = [hero, out];
 // milestone as its year passes. Pause holds the current year. The live regions go quiet while it
 // runs and the status line announces only start, pause and finish. Reduced motion gets the
 // finished chart with the markers, no Play.
-function wirePlay(figure, years) {
+function wirePlay(figure, years, age = null) {
   stopPlay();
   const playBtn = figure.querySelector('.cc-play-btn');
   const skipBtn = figure.querySelector('.cc-skip-btn');
@@ -693,7 +744,7 @@ function wirePlay(figure, years) {
   const at = (p) => {
     rect.setAttribute('width', (plot.left + (p / last) * (plot.right - plot.left)) * vw);
     figureEl.textContent = money(balanceAt(years, p));
-    readout.textContent = `Year ${yearLabel(Math.floor(p))} of ${yearLabel(last)} \u00b7 ${money(balanceAt(years, p))}`;
+    readout.textContent = `Year ${yearLabel(Math.floor(p))} of ${yearLabel(last)}${age === null ? '' : ` \u00b7 age ${ageLabel(age, Math.floor(p))}`} \u00b7 ${money(balanceAt(years, p))}`;
     for (const d of dots) d.classList.toggle('on', Number(d.dataset.year) <= p);
     for (const li of items) li.classList.toggle('on', Number(li.dataset.year) <= p);
   };
