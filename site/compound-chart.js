@@ -385,14 +385,37 @@ export function doublingListHtml(d, fmt) {
   return `<div class="cc-dbl-list"><h3>Each doubling adds twice the dollars of the one before</h3>${earlier > 0 ? `<p class="cc-dbl-earlier">Plus ${earlier} earlier doubling${earlier === 1 ? '' : 's'}</p>` : ''}<ul>${rows}</ul>${next}</div>`;
 }
 
-// Two horizontal bars for the start-early comparison: each end balance, with the part that was
-// contributed drawn darker. c is the result of compareStartingLater.
+// Two lines on one chart: the balance starting now against starting later, from c.nowLine and
+// c.laterLine (compareStartingLater). The later line sits flat until it starts. A clip rectangle
+// (.cc-cmp-reveal) lets Play draw the two as a race.
 export function compareChartHtml(c, fmt) {
-  const max = Math.max(c.now.futureValue, c.later.futureValue, 1);
-  const bar = (label, side, series) => {
-    const total = (side.futureValue / max) * 100;
-    const put = (side.contributed / max) * 100;
-    return `<div class="m-cmp-row"><p class="m-cmp-label">${escape(label)}</p><div class="m-cmp-track" style="width:${total.toFixed(1)}%;background:var(${series});opacity:0.45"><span style="width:${((put / total) * 100 || 0).toFixed(1)}%;background:var(${series})"></span></div><p class="m-cmp-value">${escape(fmt(side.futureValue))} <small>(${escape(fmt(side.contributed))} contributed)</small></p></div>`;
-  };
-  return `<div class="m-cmp-bars" role="img" aria-label="${escape(`Start now ends with ${fmt(c.now.futureValue)}; starting ${c.waitYears} years later ends with ${fmt(c.later.futureValue)}.`)}">${bar('Start now', c.now, '--series-1')}${bar(`Start ${c.waitYears} years later`, c.later, '--series-2')}</div>`;
+  const last = c.nowLine[c.nowLine.length - 1].t;
+  const ticks = niceTicks(
+    Math.max(...c.nowLine.map((p) => p.balance), ...c.laterLine.map((p) => p.balance), 1),
+  );
+  const yMax = ticks[ticks.length - 1];
+  const sx = (x) => PAD.l + (x / last) * (W - PAD.l - PAD.r);
+  const sy = (y) => H - PAD.b - (Math.max(y, 0) / yMax) * (H - PAD.t - PAD.b);
+  const f = (n) => n.toFixed(1);
+  const line = (pts) =>
+    pts.map((p, i) => `${i ? 'L' : 'M'}${f(sx(p.t))},${f(sy(p.balance))}`).join('');
+  const label = `Start now ends with ${fmt(c.now.futureValue)}; starting ${monthsText(c.waitMonths)} later ends with ${fmt(c.later.futureValue)}.`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escape(label)}" class="chart cc-chart cc-cmp-chart">`;
+  for (const y of ticks) {
+    svg += `<line x1="${PAD.l}" x2="${W - PAD.r}" y1="${f(sy(y))}" y2="${f(sy(y))}" class="grid"/>`;
+    svg += `<text x="${PAD.l - 8}" y="${f(sy(y) + 4)}" text-anchor="end" font-size="13">${escape(axisLabel(y))}</text>`;
+  }
+  const step = last <= 10 ? 1 : last <= 30 ? 5 : 10;
+  for (let y = 0; y <= last + 1e-9; y += step) {
+    svg += `<text x="${f(sx(y))}" y="${H - 12}" text-anchor="${y === 0 ? 'start' : 'middle'}" font-size="13">${y === 0 ? 'Today' : y}</text>`;
+  }
+  svg += `<clipPath id="cc-cmp-reveal"><rect class="cc-cmp-reveal" x="0" y="0" width="${W}" height="${H}"/></clipPath><g clip-path="url(#cc-cmp-reveal)">`;
+  svg += `<path d="${line(c.nowLine)}" fill="none" style="stroke:var(--series-1)" stroke-width="3"/>`;
+  svg += `<path d="${line(c.laterLine)}" fill="none" style="stroke:var(--series-2)" stroke-width="3" stroke-dasharray="7 4"/>`;
+  svg += '</g>';
+  const endX = f(sx(last) - 8);
+  svg += `<text x="${endX}" y="${f(sy(c.now.futureValue) - 8)}" text-anchor="end" font-size="14" font-weight="600" style="fill:var(--series-1)">Start now ${escape(fmt(c.now.futureValue))}</text>`;
+  svg += `<text x="${endX}" y="${f(sy(c.later.futureValue) + 20)}" text-anchor="end" font-size="14" font-weight="600" style="fill:var(--series-2)">Start later ${escape(fmt(c.later.futureValue))}</text>`;
+  svg += '</svg>';
+  return `<div class="cc-cmp-figure">${svg}</div>`;
 }

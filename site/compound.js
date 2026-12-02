@@ -994,19 +994,28 @@ export function marketSimulation(v, runs = SIM_RUNS) {
 }
 
 export const WAIT_YEARS = 10;
+export const WAIT_CHOICES = [1, 5, 10];
 
-// The same plan run twice for the same end date: starting now, and starting WAIT_YEARS later (so
-// WAIT_YEARS fewer years of the same contribution, return and compounding). Null when the horizon
-// is not longer than the wait, because there is nothing left to compare. In today's-dollars mode
-// both balances (which land on the same date) are divided by (1 + inflation)^years and the gap is
-// recomputed from them; what was contributed is restated the same way, each at the year it was paid.
-export function compareStartingLater(v) {
-  if (!(termMonths(v) > WAIT_YEARS * 12) || withdrawsOn(v)) return null;
+// The same plan run twice for the same end date: starting now, and starting `wait` years later (so
+// that many fewer years of the same contribution, return and compounding). A term no longer than the
+// wait scales the wait down to half the term instead of hiding the comparison; null only when the
+// term is under two months or withdrawals are on. In today's-dollars mode both balances (which land
+// on the same date) are divided by (1 + inflation)^years and the gap is recomputed from them; what
+// was contributed is restated the same way, each at the year it was paid. nowLine and laterLine are
+// the balance at each year-end ({ t, balance }, t in years from today) for the two-line chart; the
+// later plan's starting balance sits idle (0%) until it starts.
+export function compareStartingLater(v, wait = WAIT_YEARS) {
+  const term = termMonths(v);
+  if (withdrawsOn(v) || term < 2) return null;
+  const scaled = wait * 12 >= term;
+  const waitMonths = scaled ? Math.floor(term / 2) : wait * 12;
+  const waitYears = waitMonths / 12;
   const now = simulateCompound(v);
-  const later = simulateCompound(withTerm(v, termMonths(v) - WAIT_YEARS * 12));
-  const deflate = v.basis === 'today' ? (1 + v.inflation / 100) ** (termMonths(v) / 12) : 1;
+  const later = simulateCompound(withTerm(v, term - waitMonths));
   const today = v.basis === 'today';
-  // Dollars paid at calendar year t are divided by (1 + inflation)^t; the later plan's year 1 is year WAIT_YEARS + 1.
+  const real = (t) => (today ? (1 + v.inflation / 100) ** t : 1);
+  const deflate = real(term / 12);
+  // Dollars paid at calendar year t are divided by (1 + inflation)^t; the later plan's year 1 is year waitYears + 1.
   const paid = (r, offset) =>
     today
       ? r.years.reduce(
@@ -1015,16 +1024,33 @@ export function compareStartingLater(v) {
         )
       : r.contributed;
   const nowContributed = paid(now, 0);
-  const laterContributed = paid(later, WAIT_YEARS);
+  const laterContributed = paid(later, waitYears);
   const nowBalance = now.futureValue / deflate;
   const laterBalance = later.futureValue / deflate;
+  const nowLine = [
+    { t: 0, balance: v.start },
+    ...now.years.map((y) => ({ t: y.year, balance: y.balance / real(y.year) })),
+  ];
+  const laterLine = [
+    { t: 0, balance: v.start },
+    { t: waitYears, balance: v.start / real(waitYears) },
+    ...later.years.map((y) => ({
+      t: waitYears + y.year,
+      balance: y.balance / real(waitYears + y.year),
+    })),
+  ];
   return {
-    waitYears: WAIT_YEARS,
-    todaysDollars: v.basis === 'today',
+    waitYears,
+    waitMonths,
+    requestedYears: wait,
+    scaled,
+    todaysDollars: today,
     now: { futureValue: nowBalance, contributed: nowContributed },
     later: { futureValue: laterBalance, contributed: laterContributed },
     gap: nowBalance - laterBalance,
     extraContributed: nowContributed - laterContributed,
+    nowLine,
+    laterLine,
   };
 }
 

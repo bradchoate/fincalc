@@ -58,7 +58,7 @@ import {
   simulateCompound,
   solveGoal,
   withdrawsOn,
-  WAIT_YEARS,
+  WAIT_CHOICES,
   MAX_YEARS,
   SLIDER_STEPS,
   sliderPos,
@@ -576,21 +576,27 @@ function render() {
       ${barOk ? `<div class="m-bar" role="img" aria-label="${parts.map(([n, a]) => `${n} ${money(a)}`).join(', ')}">${parts.map(([n, a, i]) => `<span class="m-bar-${i}" style="flex-grow:${Math.max(a, 0)}"></span>`).join('')}</div>` : ''}
       <ul class="m-legend">${parts.map(([n, a, i]) => `<li><span class="m-swatch m-bar-${i}" aria-hidden="true"></span>${n}: <strong>${money(a)}</strong>${barOk ? ` (${Math.round((a / bd.total) * 100)}%)` : ''}</li>`).join('')}</ul></div>`;
   const share = r.futureValue > 0 ? Math.round((r.interest / r.futureValue) * 100) : 0;
-  const c = compareStartingLater(v);
+  const c = compareStartingLater(v, waitChoice);
+  const waitText = c ? monthsText(c.waitMonths) : '';
+  const picker = c
+    ? `<div class="cc-wait no-print" role="group" aria-label="Years to wait before starting">${WAIT_CHOICES.map((n) => `<button type="button" class="ghost" data-wait="${n}" aria-pressed="${waitChoice === n}">${n} year${n === 1 ? '' : 's'}</button>`).join('')}</div>`
+    : '';
   const compare = withdrawsOn(v)
     ? ''
     : c
       ? `
-    <div class="m-panelbox m-compare"><h3>The cost of waiting ${c.waitYears} years${unit}</h3>
-      <p>Same ${contributionPhrase(v, money)}${v.monthly > 0 && v.stepUp > 0 ? `, rising ${v.stepUp}% a year (the later plan restarts that schedule at ${money(v.monthly)} in its first year),` : ''} and ${v.rate}% return, same end date: starting now versus starting ${c.waitYears} years later (${monthsText(termMonths(v) - c.waitYears * 12)} of saving${contributionMonths(v) < termMonths(v) ? `; contributions run for ${monthsText(contributionMonths(v))} from the start, or the whole ${monthsText(termMonths(v) - c.waitYears * 12)} if that is shorter` : ''}).</p>
-      ${v.start > 0 ? `<p class="m-strip">The ${money(v.start)} starting balance is assumed to sit idle (earning 0%) during the ${c.waitYears}-year wait and is invested only when the later plan starts. If that money would be invested anyway, the real cost of waiting is smaller than shown.</p>` : ''}
+    <div class="m-panelbox m-compare" id="compound-wait"><h3>Waiting ${waitText} costs you ${money(c.gap)}${unit}</h3>
+      ${picker}
+      ${c.scaled ? `<p class="m-strip">Your term is no longer than ${c.requestedYears} year${c.requestedYears === 1 ? '' : 's'}, so the wait is shortened to ${waitText}.</p>` : ''}
+      <p>Same ${contributionPhrase(v, money)}${v.monthly > 0 && v.stepUp > 0 ? `, rising ${v.stepUp}% a year (the later plan restarts that schedule at ${money(v.monthly)} in its first year),` : ''} and ${v.rate}% return, same end date: starting now versus starting ${waitText} later (${monthsText(termMonths(v) - c.waitMonths)} of saving${contributionMonths(v) < termMonths(v) ? `; contributions run for ${monthsText(contributionMonths(v))} from the start, or the whole ${monthsText(termMonths(v) - c.waitMonths)} if that is shorter` : ''}).</p>
+      ${v.start > 0 ? `<p class="m-strip">The ${money(v.start)} starting balance is assumed to sit idle (earning 0%) during the ${waitText} wait and is invested only when the later plan starts. If that money would be invested anyway, the real cost of waiting is smaller than shown.</p>` : ''}
       ${compareChartHtml(c, money)}
-      <div class="m-table-wrap"><table class="m-table m-stack"><thead><tr><th scope="col"></th><th scope="col">Start now</th><th scope="col">Start ${c.waitYears} years later</th><th scope="col">Difference</th></tr></thead>
+      <div class="m-table-wrap"><table class="m-table m-stack"><thead><tr><th scope="col"></th><th scope="col">Start now</th><th scope="col">Start ${waitText} later</th><th scope="col">Difference</th></tr></thead>
         <tbody><tr><th scope="row">Total contributed</th><td>${money(c.now.contributed)}</td><td>${money(c.later.contributed)}</td><td>${money(c.extraContributed)}</td></tr>
         <tr><th scope="row">End balance</th><td>${money(c.now.futureValue)}</td><td>${money(c.later.futureValue)}</td><td>${money(c.gap)}</td></tr></tbody></table></div>
-      <p>Starting ${c.waitYears} years earlier means ${c.extraContributed > 0 ? `contributing ${money(c.extraContributed)} more` : 'contributing the same amount'} and ending with ${money(c.gap)} more.</p></div>`
+      <p>Starting ${waitText} earlier means ${c.extraContributed > 0 ? `contributing ${money(c.extraContributed)} more` : 'contributing the same amount'} and ending with ${money(c.gap)} more.</p></div>`
       : `
-    <p class="m-strip">Set the term above ${WAIT_YEARS} years to compare starting now with starting ${WAIT_YEARS} years later.</p>`;
+    <p class="m-strip">Set a term of at least two months to compare starting now with starting later.</p>`;
   out.innerHTML = `
     ${printInputs(v)}
     <div class="m-tiles">
@@ -643,6 +649,13 @@ function render() {
   explainer.hidden = false;
   wireChart(out.querySelector('.cc-wrap'), r.years, ageOf(v));
   wirePlay(out.querySelector('.cc-figure'), r.years, ageOf(v));
+  for (const b of out.querySelectorAll('.cc-wait button')) {
+    b.addEventListener('click', () => {
+      waitChoice = Number(b.dataset.wait);
+      render();
+      out.querySelector(`.cc-wait [data-wait="${waitChoice}"]`)?.focus();
+    });
+  }
   for (const b of out.querySelectorAll('.cc-basis button')) {
     b.addEventListener('click', () => {
       if (inputs.basis.value === b.dataset.basis) return;
@@ -707,6 +720,7 @@ function wireChart(wrap, years, age = null) {
   });
 }
 
+let waitChoice = WAIT_CHOICES[WAIT_CHOICES.length - 1];
 let stopPlay = () => {};
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const liveRegions = [hero, out];
@@ -725,6 +739,10 @@ function wirePlay(figure, years, age = null) {
   }
   const wrap = figure.querySelector('.cc-wrap');
   const rect = figure.querySelector('.cc-reveal');
+  const raceRect = out.querySelector('.cc-cmp-reveal');
+  const [, , cw] = (out.querySelector('.cc-cmp-chart')?.getAttribute('viewBox') ?? '0 0 0 0')
+    .split(' ')
+    .map(Number);
   const pop = figure.querySelector('.cc-pop');
   const readout = figure.querySelector('.cc-readout');
   const figureEl = hero.querySelector('.m-hero-figure span');
@@ -746,6 +764,7 @@ function wirePlay(figure, years, age = null) {
   const at = (p) => {
     rect.setAttribute('width', (plot.left + (p / last) * (plot.right - plot.left)) * vw);
     figureEl.textContent = money(balanceAt(years, p));
+    raceRect?.setAttribute('width', (plot.left + (p / last) * (plot.right - plot.left)) * cw);
     readout.textContent = `Year ${yearLabel(Math.floor(p))} of ${yearLabel(last)}${age === null ? '' : ` \u00b7 age ${ageLabel(age, Math.floor(p))}`} \u00b7 ${money(balanceAt(years, p))}`;
     for (const d of dots) d.classList.toggle('on', Number(d.dataset.year) <= p);
     for (const li of items) li.classList.toggle('on', Number(li.dataset.year) <= p);
@@ -760,6 +779,7 @@ function wirePlay(figure, years, age = null) {
     hold();
     wrap.classList.remove('cc-anim');
     rect.setAttribute('width', vw);
+    raceRect?.setAttribute('width', cw);
     figureEl.textContent = finalText;
     readout.textContent = '';
     for (const d of dots) d.classList.add('on');

@@ -237,7 +237,7 @@ test('start-early comparison: $500/month at 7% for 40 years versus 30', () => {
   assert.ok(Math.abs(c.gap - 702000) < 1000);
   assert.equal(c.now.futureValue, simulateCompound(v).futureValue);
   assert.ok(compareStartingLater({ ...v, monthly: 1000 }).gap > c.gap);
-  assert.equal(compareStartingLater({ ...v, years: 10 }), null);
+  assert.equal(compareStartingLater({ ...v, years: 10 }).waitYears, 5);
   const real = compareStartingLater({ ...v, basis: 'today', inflation: 3 });
   const d = 1.03 ** 40;
   assert.ok(real.todaysDollars);
@@ -1740,7 +1740,7 @@ test('cost of waiting and the extra-years lever honour months', () => {
   };
   const c = compareStartingLater(v);
   assert.ok(c.gap > 0);
-  assert.equal(compareStartingLater({ ...v, years: 10, months: 0 }), null);
+  assert.equal(compareStartingLater({ ...v, years: 10, months: 0 }).scaled, true);
   assert.equal(compareStartingLater({ ...v, years: 10, months: 1 }) !== null, true);
   const lever = leverTable({ ...v, years: 99, months: 6 }).rows.find((r) => r.id === 'years');
   assert.equal(lever, undefined);
