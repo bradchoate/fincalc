@@ -884,7 +884,8 @@ legend {
   grid-column: 1;
   grid-row: 1;
   flex: none;
-  min-width: 0;
+  /* The label breaks between words only; the control beside it gives up width first. */
+  min-width: min-content;
 }
 .m-amount-freq > input,
 .m-amount-freq > select,
