@@ -1247,6 +1247,37 @@ export function headline(v, r) {
   return `${after} ${yrs}, your ${usd.format(r.contributed)} becomes about ${roundedMoney(r.futureValue)} — ${stopNote(v) || `about ${roundedMoney(r.interest)} of it is interest`}.`;
 }
 
+// The last year's interest in everyday terms, for the results: { when, perDay, perMonth, perYear, text,
+// salary }, or null when that year earned less than a dollar a month (nothing to translate) or lost money.
+// r is the result in the dollars shown, so it is after tax and fees, and in today's dollars when that
+// toggle is on. A partial final year is scaled up to a full year so the rates stay comparable.
+export function everydayEarnings(v, r) {
+  const rows = r.years;
+  const last = rows[rows.length - 1];
+  if (!last) return null;
+  const span = last.year - (rows.length > 1 ? rows[rows.length - 2].year : 0);
+  if (!(span > 0) || !(last.interest > 0)) return null;
+  const perYear = last.interest / span;
+  const perMonth = perYear / 12;
+  const perDay = perYear / 365;
+  if (perMonth < 1) return null;
+  const when = hasAge(v) ? `age ${ageLabel(v.age, last.year)}` : `year ${yearLabel(last.year)}`;
+  const day =
+    perDay >= 1
+      ? `about ${usd.format(Math.round(perDay))} a day`
+      : `about ${Math.max(1, Math.round(perDay * 100))}\u00a2 a day`;
+  const salary = perYear >= 1000 ? roundedMoney(perYear) : usd.format(Math.round(perYear));
+  return {
+    when,
+    perDay,
+    perMonth,
+    perYear,
+    salary,
+    text: `By ${when}, your money earns ${day} while you sleep (${usd.format(Math.round(perMonth))} a month).`,
+    salaryText: `That's like a ${salary}-a-year income from your savings.`,
+  };
+}
+
 // First year in which the interest earned that year passes what was put in that year, counting only
 // years inside the contribution period (payMonths); null if it never does. A year with nothing put in
 // is not a crossover.

@@ -41,6 +41,7 @@ import {
   decodeCompound,
   doubleTileText,
   doublingPlan,
+  everydayEarnings,
   encodeCompound,
   compareStartingLater,
   effectiveAnnualRate,
@@ -512,6 +513,7 @@ function render() {
   const crossoverLines = crossoverNote(v, r);
   const doubleTile = doubleTileText(v);
   const doubling = doublingPlan(v, r);
+  const everyday = everydayEarnings(v, r);
   const taking = r.withdrawn > 0;
   const withdrawNote = taking
     ? r.runsOut
@@ -534,7 +536,7 @@ function render() {
           .map((l) => `<br>${l}`)
           .join('')}</p>`
       : ''
-  }<p class="m-hero-sub">${headlineEl.innerHTML}</p><p class="m-hero-sub" id="compound-other-dollars">${otherDollars}</p><p class="m-hero-sub" id="compound-effective-rate">Effective annual rate: <strong>${effectiveAnnualRate(v).toFixed(2)}%</strong>${v.rateBasis === 'nominal' ? ` (from a ${v.rate}% nominal rate)` : ''}${rateBreakdown(v)}</p>${withdrawNote ? `<p class="m-hero-sub" id="compound-withdrawals">${withdrawNote}</p>` : ''}</div>`;
+  }<p class="m-hero-sub">${headlineEl.innerHTML}</p>${everyday ? `<p class="m-hero-sub" id="compound-everyday">${everyday.text} ${everyday.salaryText}${today ? " (today's dollars)" : ''}</p>` : ''}<p class="m-hero-sub" id="compound-other-dollars">${otherDollars}</p><p class="m-hero-sub" id="compound-effective-rate">Effective annual rate: <strong>${effectiveAnnualRate(v).toFixed(2)}%</strong>${v.rateBasis === 'nominal' ? ` (from a ${v.rate}% nominal rate)` : ''}${rateBreakdown(v)}</p>${withdrawNote ? `<p class="m-hero-sub" id="compound-withdrawals">${withdrawNote}</p>` : ''}</div>`;
   const fx = choiceEffects(v, r, today ? v.inflation : null);
   const sign = (n) => `${n < 0 ? '−' : '+'}${money(Math.abs(n))}`;
   const effectRow = (name, now, other, e) =>
