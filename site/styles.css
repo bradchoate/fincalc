@@ -1979,6 +1979,15 @@ button.ghost,
 .cc-target-label {
   fill: var(--series-3);
 }
+.chart .marker.cc-year-line {
+  stroke-dasharray: none;
+  stroke-width: 3;
+}
+.cc-year-dot {
+  fill: var(--bg);
+  stroke: currentColor;
+  stroke-width: 3;
+}
 .cc-cross-dot {
   fill: var(--bg);
   stroke: currentColor;

@@ -1223,6 +1223,56 @@ export function headline(v, r) {
   return `After ${yrs}, your ${usd.format(r.contributed)} becomes about ${roundedMoney(r.futureValue)} — ${stopNote(v) || `about ${roundedMoney(r.interest)} of it is interest`}.`;
 }
 
+// First year in which the interest earned that year passes what was put in that year, counting only
+// years inside the contribution period (payMonths); null if it never does. A year with nothing put in
+// is not a crossover.
+export function yearlyCrossover(rows, payMonths) {
+  const hit = rows.find(
+    (y) =>
+      Math.round(y.year * 12) <= payMonths && y.contributions > 0 && y.interest > y.contributions,
+  );
+  return hit ? hit.year : null;
+}
+
+// The results header's crossover lines for the years r (already in the chosen dollars): the year
+// interest starts to beat what you add, plus the year total interest passes total contributed.
+// Empty when nothing is being contributed.
+export function crossoverNote(v, r) {
+  const pay = contributionMonths(v);
+  if (!contributes(v) || pay === 0) return [];
+  const yearly = yearlyCrossover(r.years, pay);
+  const total = r.years.find((y) => y.totalInterest > y.totalContributed)?.year ?? null;
+  const totalLine =
+    total === null ? [] : [`Total interest passes total contributed in year ${yearLabel(total)}.`];
+  if (yearly !== null)
+    return [
+      yearly === 1
+        ? 'From year 1, your money earns more than you add.'
+        : `In year ${yearLabel(yearly)}, your money starts earning more than you add.`,
+      ...totalLine,
+    ];
+  if (pay < termMonths(v))
+    return [
+      `Interest never passes what you add before contributions stop after ${pay % 12 === 0 ? `year ${pay / 12}` : monthsText(pay)}.`,
+      ...totalLine,
+    ];
+  // Contributions run the whole term: look further out, with contributions running that long too.
+  const longRun = simulateCompound({
+    ...v,
+    years: MAX_YEARS,
+    months: 0,
+    contributeYears: null,
+    contributeMonths: 0,
+  });
+  const years = (v.basis === 'today' ? inTodaysDollars(longRun, v.inflation) : longRun).years;
+  const later = yearlyCrossover(years, MAX_YEARS * 12);
+  if (later === null) return ["With these inputs, interest doesn't pass what you add in any year."];
+  return [
+    `Not within ${monthsText(termMonths(v))}: your money isn't yet earning more than you add.`,
+    `It would take ${monthsText(Math.round(later * 12) - termMonths(v))} more (year ${yearLabel(later)}).`,
+  ];
+}
+
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // Year-end balance, with year 0 being the starting balance.

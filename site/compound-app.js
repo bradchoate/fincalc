@@ -15,6 +15,8 @@ import {
   contributes,
   contributionPhrase,
   yearsCaption,
+  crossoverNote,
+  yearlyCrossover,
   COMPOUND_FIELDS,
   balanceBreakdown,
   LIMITS,
@@ -451,6 +453,7 @@ function render() {
   const r = today ? inTodaysDollars(nominal, v.inflation) : nominal;
   const unit = today ? " (today's dollars)" : '';
   const cross = crossoverYear(r.years);
+  const crossoverLines = crossoverNote(v, r);
   const doubleTile = doubleTileText(v);
   const taking = r.withdrawn > 0;
   const withdrawNote = taking
@@ -467,7 +470,14 @@ function render() {
   const otherDollars = today
     ? `About ${roundedMoney(nominal.futureValue)} in future dollars`
     : `About ${roundedMoney(inTodaysDollars(nominal, v.inflation).futureValue)} in today's dollars (${infl})`;
-  hero.innerHTML = `<div class="m-hero"><p class="m-hero-label">Future value after ${monthsText(termMonths(v))}${unit}</p><p class="m-hero-figure"><span>${money(r.futureValue)}</span></p><p class="m-hero-sub">${headlineEl.innerHTML}</p><p class="m-hero-sub" id="compound-other-dollars">${otherDollars}</p><p class="m-hero-sub" id="compound-effective-rate">Effective annual rate: <strong>${effectiveAnnualRate(v).toFixed(2)}%</strong>${v.rateBasis === 'nominal' ? ` (from a ${v.rate}% nominal rate)` : ''}${rateBreakdown(v)}</p>${withdrawNote ? `<p class="m-hero-sub" id="compound-withdrawals">${withdrawNote}</p>` : ''}</div>`;
+  hero.innerHTML = `<div class="m-hero"><p class="m-hero-label">Future value after ${monthsText(termMonths(v))}${unit}</p><p class="m-hero-figure"><span>${money(r.futureValue)}</span></p>${
+    crossoverLines.length
+      ? `<p class="m-hero-sub m-hero-cross" id="compound-crossover"><strong>${crossoverLines[0]}</strong>${crossoverLines
+          .slice(1)
+          .map((l) => `<br>${l}`)
+          .join('')}</p>`
+      : ''
+  }<p class="m-hero-sub">${headlineEl.innerHTML}</p><p class="m-hero-sub" id="compound-other-dollars">${otherDollars}</p><p class="m-hero-sub" id="compound-effective-rate">Effective annual rate: <strong>${effectiveAnnualRate(v).toFixed(2)}%</strong>${v.rateBasis === 'nominal' ? ` (from a ${v.rate}% nominal rate)` : ''}${rateBreakdown(v)}</p>${withdrawNote ? `<p class="m-hero-sub" id="compound-withdrawals">${withdrawNote}</p>` : ''}</div>`;
   const fx = choiceEffects(v, r, today ? v.inflation : null);
   const sign = (n) => `${n < 0 ? '−' : '+'}${money(Math.abs(n))}`;
   const effectRow = (name, now, other, e) =>
@@ -536,7 +546,7 @@ function render() {
     ${feeNote}
     ${goal}
     ${sim ? simNote : rangeNote}
-    <div class="m-panelbox">${compoundChartHtml(r.years, money, sim ? { low: sim.low.years, high: sim.high.years, label: '10th to 90th percentile' } : range && { low: range.low.years, high: range.high.years, lowRate: range.lowRate, highRate: range.highRate }, v.basis, v.target > 0 ? v.target : null)}</div>
+    <div class="m-panelbox">${compoundChartHtml(r.years, money, sim ? { low: sim.low.years, high: sim.high.years, label: '10th to 90th percentile' } : range && { low: range.low.years, high: range.high.years, lowRate: range.lowRate, highRate: range.highRate }, v.basis, v.target > 0 ? v.target : null, yearlyCrossover(r.years, contributionMonths(v)))}</div>
     <div class="m-table-wrap"><table class="m-table m-stack" id="compound-levers"><caption>What moves the needle: change one thing at a time${unit}. The changes cost different amounts, so compare each gain with the extra you put in.</caption>
       <thead><tr><th scope="col">Change</th><th scope="col">Balance after ${monthsText(termMonths(v))}</th><th scope="col">Difference</th><th scope="col">Extra you put in</th></tr></thead>
       <tbody><tr><th scope="row">Your inputs</th><td>${money(levers.base)}</td><td>&mdash;</td><td>&mdash;</td></tr>${leverRows}</tbody></table></div>

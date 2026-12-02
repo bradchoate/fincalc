@@ -98,7 +98,14 @@ export function chartKeyHtml(band, basis) {
 // band, when set, is { low, high } rows for the worst and best return (plus optional lowRate and highRate for the
 // legend); it is shaded around the balance line. basis ('future' or 'today') adds the on-chart dollars switch.
 // target, when set, is a goal balance drawn as a dashed line across the plot (the scale grows to include it).
-export function compoundChartHtml(rows, fmt, band = null, basis = null, target = null) {
+export function compoundChartHtml(
+  rows,
+  fmt,
+  band = null,
+  basis = null,
+  target = null,
+  yearly = null,
+) {
   const last = rows[rows.length - 1];
   const xs = [0, ...rows.map((r) => r.year)];
   const put = [
@@ -148,21 +155,51 @@ export function compoundChartHtml(rows, fmt, band = null, basis = null, target =
     svg += `<text x="${PAD.l + 8}" y="${f(sy(target) - 7)}" font-size="14" font-weight="600" class="cc-target-label">Goal ${escape(fmt(target))}</text>`;
   }
   const cross = crossoverYear(rows);
+  const fits = (text) => text.length * 8 + 10;
+  // Anchor a label on its preferred side of the line (left for want = -1), flipping to the other
+  // side when it has no room there and the other has more; if neither fits, use the short text.
+  const place = (x, full, short, want) => {
+    const leftRoom = x - PAD.l;
+    const rightRoom = W - PAD.r - x;
+    const room = want < 0 ? leftRoom : rightRoom;
+    const other = want < 0 ? rightRoom : leftRoom;
+    const flip = room < fits(full) && other > room;
+    const side = flip ? -want : want;
+    const avail = flip ? other : room;
+    return { right: side > 0, text: avail >= fits(full) ? full : short };
+  };
+  // A second label this close to the first would collide with it, so it drops one row.
+  const stacked = yearly !== null && cross !== null && Math.abs(sx(cross) - sx(yearly)) < 150;
+  if (yearly !== null) {
+    const row = rows.find((x) => x.year === yearly);
+    const cx = sx(yearly);
+    const cy = sy(row.totalContributed);
+    const { right, text } = place(
+      cx,
+      `Yearly: year ${yearLabel(yearly)}`,
+      `Yr ${yearLabel(yearly)}`,
+      -1,
+    );
+    svg += `<line x1="${f(cx)}" x2="${f(cx)}" y1="${PAD.t}" y2="${f(sy(0))}" class="marker cc-year-line"/>`;
+    svg += `<circle cx="${f(cx)}" cy="${f(cy)}" r="6" class="cc-year-dot"/>`;
+    svg += `<text x="${f(cx + (right ? 10 : -10))}" y="${PAD.t + 12}" text-anchor="${right ? 'start' : 'end'}" font-size="14" font-weight="600" class="cc-year-label">${text}</text>`;
+  }
   if (cross !== null) {
     const row = rows.find((x) => x.year === cross);
     const cx = sx(cross);
     const cy = sy(row.totalContributed);
-    // Anchor the label on whichever side of the line has room for all of it; if neither does, shorten it.
-    const full = `Interest passes contributions in year ${yearLabel(cross)}`;
-    const fits = (text) => text.length * 8 + 10;
-    const leftRoom = cx - PAD.l;
-    const rightRoom = W - PAD.r - cx;
-    const right = leftRoom < fits(full) && rightRoom > leftRoom;
-    const text =
-      (right ? rightRoom : leftRoom) >= fits(full) ? full : `Crossover: year ${yearLabel(cross)}`;
+    const { right, text } =
+      yearly === null
+        ? place(
+            cx,
+            `Interest passes contributions in year ${yearLabel(cross)}`,
+            `Crossover: year ${yearLabel(cross)}`,
+            -1,
+          )
+        : place(cx, `In total: year ${yearLabel(cross)}`, `Total: ${yearLabel(cross)}`, 1);
     svg += `<line x1="${f(cx)}" x2="${f(cx)}" y1="${PAD.t}" y2="${f(sy(0))}" class="marker cc-cross"/>`;
     svg += `<circle cx="${f(cx)}" cy="${f(cy)}" r="6" class="cc-cross-dot"/>`;
-    svg += `<text x="${f(cx + (right ? 10 : -10))}" y="${PAD.t + 12}" text-anchor="${right ? 'start' : 'end'}" font-size="14" font-weight="600" class="cc-cross-label">${text}</text>`;
+    svg += `<text x="${f(cx + (right ? 10 : -10))}" y="${PAD.t + (stacked ? 30 : 12)}" text-anchor="${right ? 'start' : 'end'}" font-size="14" font-weight="600" class="cc-cross-label">${text}</text>`;
   }
   const stop = stopYear(rows);
   if (stop !== null) {
@@ -175,16 +212,20 @@ export function compoundChartHtml(rows, fmt, band = null, basis = null, target =
       (right ? rightRoom : leftRoom) >= full.length * 8 + 10 ? full : `Stop: year ${stop}`;
     svg += `<line x1="${f(sxp)}" x2="${f(sxp)}" y1="${PAD.t}" y2="${f(sy(0))}" class="marker cc-stop"/>`;
     svg += `<circle cx="${f(sxp)}" cy="${f(sy(rows.find((x) => x.year === stop).totalContributed))}" r="6" class="cc-stop-dot"/>`;
-    svg += `<text x="${f(sxp + (right ? 10 : -10))}" y="${PAD.t + 30}" text-anchor="${right ? 'start' : 'end'}" font-size="14" font-weight="600" class="cc-stop-label">${text}</text>`;
+    svg += `<text x="${f(sxp + (right ? 10 : -10))}" y="${PAD.t + (stacked ? 48 : 30)}" text-anchor="${right ? 'start' : 'end'}" font-size="14" font-weight="600" class="cc-stop-label">${text}</text>`;
   }
   svg += `<line class="crosshair cc-hover-line cc-off" x1="0" x2="0" y1="${PAD.t}" y2="${f(sy(0))}"/>`;
   svg += `<circle class="cc-hover-dot cc-off" r="5" cx="0" cy="0"/>`;
   svg += '</svg>';
   const xy = rows.map((r) => ({ year: r.year, x: sx(r.year) / W, y: sy(r.balance) / H }));
-  const crossText =
+  const totalText =
     cross === null
       ? 'Interest earned does not pass what you put in within this period.'
       : `Interest earned passes what you put in during year ${yearLabel(cross)}.`;
+  const crossText =
+    yearly === null
+      ? totalText
+      : `Each year's interest first passes that year's contributions in year ${yearLabel(yearly)}. ${totalText}`;
   const stopText =
     stop === null
       ? ''
