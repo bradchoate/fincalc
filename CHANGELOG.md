@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.141.0] — 2026-12-02
+
+- FINC-243 The compound calculator's "start now vs. wait" help text no longer claims the comparison needs a term over 10 years.
+
 ## [0.140.0] — 2026-12-02
 
 - FINC-242 The compound calculator's results say what the final year's interest means in everyday terms ("By year 20, your money earns about $310 a day while you sleep ($9,400 a month)" and "That's like a $113,000-a-year income from your savings"), after tax and fees and following the Today's dollars toggle.
