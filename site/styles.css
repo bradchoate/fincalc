@@ -958,6 +958,7 @@ legend {
 .m-inputs .field > .hint-text,
 .input-list .field > .hint-text {
   grid-column: 1 / -1;
+  grid-row: auto;
 }
 .m-inputs .field.wide > input,
 .input-list .field.wide > input {
