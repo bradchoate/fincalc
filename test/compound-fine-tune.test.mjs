@@ -40,7 +40,7 @@ test('the default view shows five inputs, Years and Months in one row, and a clo
     assert.ok(drawer.querySelector('summary').textContent.includes('Fine-tune'));
     assert.equal(drawer.open, false);
     assert.equal(drawer.querySelector('#compound-advanced-badge').hidden, true);
-    const outside = [...form.querySelectorAll('input[type=text], select')].filter((e) => !drawer.contains(e) && e.name !== 'untilAge');
+    const outside = [...form.querySelectorAll('input[type=text], select')].filter((e) => !drawer.contains(e) && e.name !== 'untilAge' && e.name !== 'mode');
     assert.deepEqual(outside.map((e) => e.name), ['start', 'monthly', 'contribFrequency', 'years', 'months', 'age', 'rate']);
     const years = document.getElementById('field-years');
     assert.equal(years.parentElement, document.getElementById('field-months').parentElement);

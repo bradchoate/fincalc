@@ -2364,6 +2364,10 @@ fieldset,
   font-weight: 700;
   background: var(--border);
 }
+.m-mode {
+  flex-wrap: wrap;
+  margin: 0 0 0.75rem;
+}
 .m-print-inputs ul {
   columns: 2;
   margin: 0.25rem 0 1rem;

@@ -59,6 +59,9 @@ import {
   marketSimulation,
   simulateCompound,
   solveGoal,
+  goalHero,
+  goalMode,
+  GOAL_STARTER,
   withdrawsOn,
   WAIT_CHOICES,
   MAX_YEARS,
@@ -228,6 +231,55 @@ for (const f of COMPOUND_FIELDS) {
   }
   if (f.advanced) fineSectionOf(f.id).append(label);
   else group.insertBefore(label, advanced);
+}
+
+// The mode toggle ("What will I have?" / "What do I need?") sits at the top of the inputs. The mode field's own
+// select stays (hidden) as the one place the value lives, so it persists and shares like any other input.
+const modeField = inputs.mode.closest('.field');
+modeField.hidden = true;
+const modeToggle = document.createElement('div');
+modeToggle.className = 'm-toggle m-mode';
+modeToggle.setAttribute('role', 'group');
+modeToggle.setAttribute('aria-label', 'What the calculator works out');
+for (const o of COMPOUND_FIELDS.find((x) => x.id === 'mode').options) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = o.label;
+  b.dataset.mode = o.value;
+  b.addEventListener('click', () => {
+    if (inputs.mode.value === o.value) return;
+    inputs.mode.value = o.value;
+    // Switching to "What do I need?" with no target yet starts from a round one, so there is an answer to see.
+    if (o.value === 'need' && !(parseNumber(inputs.target.value) > 0)) {
+      inputs.target.value = usd.format(GOAL_STARTER);
+      setSlider(
+        COMPOUND_FIELDS.find((x) => x.id === 'target'),
+        GOAL_STARTER,
+      );
+    }
+    render();
+    persist();
+    say('');
+    modeToggle.querySelector(`[data-mode="${o.value}"]`).focus();
+  });
+  modeToggle.append(b);
+}
+group.querySelector('legend').after(modeToggle);
+// Target balance lives in Fine-tune, and moves up beside Contribution while "What do I need?" is on.
+const targetField = inputs.target.closest('.field');
+const targetLabel = COMPOUND_FIELDS.find((x) => x.id === 'target').label;
+const targetCaption = targetField.querySelector(':scope > span').firstChild;
+const targetHome = document.createComment('target');
+targetField.before(targetHome);
+function syncMode(v) {
+  const need = goalMode(v);
+  for (const b of modeToggle.children)
+    b.setAttribute('aria-pressed', String(b.dataset.mode === v.mode));
+  targetCaption.textContent = need ? 'Target balance' : 'Target balance (optional)';
+  if (need && targetField.parentElement === targetHome.parentElement)
+    inputs.monthly.closest('.field').before(targetField);
+  else if (!need && targetField.parentElement !== targetHome.parentElement)
+    targetHome.after(targetField);
 }
 
 // Until age: the end of the term as an age, kept in step with Years and Months. It exists only while Your age
@@ -574,7 +626,9 @@ function render() {
     if (on && HABIT_PRESETS.includes(p)) habitOn = p;
   }
   habitHookEl.hidden = true;
-  const changed = advancedChanged(v);
+  syncMode(v);
+  // In "What do I need?" the target sits up with the main inputs, so it is not a hidden Fine-tune change.
+  const changed = advancedChanged(v).filter((l) => !(goalMode(v) && l === targetLabel));
   advancedBadge.hidden = !changed.length;
   advancedBadge.textContent = `${changed.length} changed`;
   advancedBadge.title = `Changed from the default: ${changed.join(', ')}`;
@@ -639,7 +693,8 @@ function render() {
   const otherDollars = today
     ? `About ${roundedMoney(nominal.futureValue)} in future dollars`
     : `About ${roundedMoney(inTodaysDollars(nominal, v.inflation).futureValue)} in today's dollars (${infl})`;
-  hero.innerHTML = `<div class="m-hero"><p class="m-hero-label">Future value after ${monthsText(termMonths(v))}${unit}</p><p class="m-hero-figure"><span>${money(r.futureValue)}</span></p>${
+  const need = goalMode(v) ? goalHero(v, solveGoal(v), money, unit) : null;
+  hero.innerHTML = `<div class="m-hero${need ? ' m-hero-goal' : ''}"><p class="m-hero-label">${need ? need.label : `Future value after ${monthsText(termMonths(v))}${unit}`}</p><p class="m-hero-figure"><span>${need ? need.figure : money(r.futureValue)}</span></p>${need ? `<p class="m-hero-sub" id="compound-goal-gap"><strong>${need.sub}</strong></p>` : ''}${
     crossoverLines.length
       ? `<p class="m-hero-sub m-hero-cross" id="compound-crossover"><strong>${crossoverLines[0]}</strong>${crossoverLines
           .slice(1)
@@ -855,8 +910,12 @@ function wirePlay(figure, years, age = null) {
     .map(Number);
   const pop = figure.querySelector('.cc-pop');
   const readout = figure.querySelector('.cc-readout');
-  const figureEl = hero.querySelector('.m-hero-figure span');
-  const finalText = figureEl.textContent;
+  // In "What do I need?" the hero figure is the contribution answer, so Play counts up a detached figure instead.
+  const needing = Boolean(hero.querySelector('.m-hero-goal'));
+  const figureEl = needing
+    ? document.createElement('span')
+    : hero.querySelector('.m-hero-figure span');
+  const finalText = needing ? money(years[years.length - 1].balance) : figureEl.textContent;
   const [, , vw] = figure.querySelector('svg').getAttribute('viewBox').split(' ').map(Number);
   const plot = compoundPlot(years);
   const marks = milestones(years);

@@ -80,6 +80,16 @@ export const DIVIDEND_YIELD = 2;
 // kind: 'money' ($), 'percent' (%), 'years', 'months' (0-11), 'choice'. slider adds a range input beside the box.
 export const COMPOUND_FIELDS = [
   {
+    id: 'mode',
+    label: 'Mode',
+    kind: 'choice',
+    default: 'have',
+    options: [
+      { value: 'have', label: 'What will I have?' },
+      { value: 'need', label: 'What do I need?' },
+    ],
+  },
+  {
     id: 'start',
     label: 'Starting balance',
     kind: 'money',
@@ -912,6 +922,40 @@ export function simulateCompound(v, rateAt = null) {
     runsOut,
     interest: last.totalInterest,
     fees: totalFees,
+  };
+}
+
+// The target a switch to "What do I need?" starts from when none is set yet.
+export const GOAL_STARTER = 1000000;
+export const goalMode = (v) => v.mode === 'need';
+
+// The hero's answer in "What do I need?": { label, figure, sub } for the contribution that reaches the target, with the
+// shortfall of the plan as entered. g is solveGoal(v) (null with no target). money formats a dollar amount.
+export function goalHero(v, g, money, unit = '') {
+  const term = monthsText(termMonths(v));
+  if (!g)
+    return {
+      label: `Contribution needed after ${term}${unit}`,
+      figure: 'Enter a target',
+      sub: 'Type the balance you want in Target balance, and this shows what to contribute to reach it.',
+    };
+  const label = `To reach ${money(g.target)} after ${term}${unit}, contribute`;
+  const gap = g.met
+    ? `Your plan as entered (${contributionPhrase(v, money)}) already reaches it, ending at ${money(g.current)}.`
+    : `Your plan as entered (${contributionPhrase(v, money)}) ends at ${money(g.current)}, ${money(g.target - g.current)} short.`;
+  const { status, value } = g.monthly;
+  if (status === 'ok')
+    return { label, figure: `${money(Math.ceil(value))} ${contribUnit(v)}`, sub: gap };
+  if (status === 'already')
+    return {
+      label,
+      figure: 'Nothing more',
+      sub: `Your starting balance alone grows to the target. ${gap}`,
+    };
+  return {
+    label,
+    figure: 'Not reachable',
+    sub: `${contributionMonths(v) === 0 ? 'You contribute for 0 months, so the contribution changes nothing' : 'No contribution amount reaches it in this time'}. ${gap}`,
   };
 }
 
