@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.143.1] — 2026-12-02
+
+- FINC-251 The "$X/month" example presets on the compound calculator now set the contribution frequency to monthly, so "College fund: $300/month" is no longer calculated as $300 a week after switching to weekly.
+
 ## [0.143.0] — 2026-12-02
 
 - FINC-245 Compound interest now shows five inputs up front (Starting balance, Contribution, Years and Months in one row, Annual return) and moves everything else into a Fine-tune drawer, grouped under Contributions, Withdrawals, Return & risk and Tax & fees, with a count of settings changed from the defaults and a Reset these link.
