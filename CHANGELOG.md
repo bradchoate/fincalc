@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.136.0] — 2026-12-02
+
+- FINC-247 Compound interest has a "Share my plan" button that makes a result card and a link carrying your inputs (starting balance left out unless you choose to include it), and shared links now preview with a card on social and messaging apps.
+
 ## [0.135.0] — 2026-12-02
 
 - FINC-236 The Advanced section's first row (Annual lump sum) no longer wraps one letter per line or collapses its input.
