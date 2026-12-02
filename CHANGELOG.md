@@ -17,6 +17,11 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.140.0] — 2026-12-02
+
+- FINC-242 The compound calculator's results say what the final year's interest means in everyday terms ("By year 20, your money earns about $310 a day while you sleep ($9,400 a month)" and "That's like a $113,000-a-year income from your savings"), after tax and fees and following the Today's dollars toggle.
+- FINC-249 Opening a field's "?" help on the compound page no longer covers the field's own label, input and "?" button, so you can see the value and close the help with a second click.
+
 ## [0.139.0] — 2026-12-02
 
 - FINC-241 The compound calculator has an optional "Your age" input; with it set, the headline ("By age 65, ..."), the chart axis and tooltip, and the year-by-year table are labeled by age, an "Until age" box stays in step with Years, and age is included in the shareable link.
