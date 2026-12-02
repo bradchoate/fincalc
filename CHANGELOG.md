@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.143.2] — 2026-12-02
+
+- FINC-253 The Account type label on the compound calculator no longer breaks mid-word ("Accoun / t type") beside its dropdown.
+
 ## [0.143.1] — 2026-12-02
 
 - FINC-251 The "$X/month" example presets on the compound calculator now set the contribution frequency to monthly, so "College fund: $300/month" is no longer calculated as $300 a week after switching to weekly.
