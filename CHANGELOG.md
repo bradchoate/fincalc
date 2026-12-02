@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.139.0] — 2026-12-02
+
+- FINC-241 The compound calculator has an optional "Your age" input; with it set, the headline ("By age 65, ..."), the chart axis and tooltip, and the year-by-year table are labeled by age, an "Until age" box stays in step with Years, and age is included in the shareable link.
+
 ## [0.138.0] — 2026-12-02
 
 - FINC-240 The compound chart marks each doubling of your balance (2×, 4×, 8× …) with a dot and a year, shows what each doubling added, and links the Rule of 72 explainer to them; labels that would overlap other chart marks are dropped and the dot kept.
