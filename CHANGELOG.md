@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.142.0] — 2026-12-02
+
+- FINC-244 The compound calculator has small-habit example chips ("$5 a day", "$15 a month", "$100 a month"); each fills in the contribution and frequency and shows a hook like "$5 a day for 30 years becomes about $X at 7%."
+
 ## [0.141.0] — 2026-12-02
 
 - FINC-243 The compound calculator's "start now vs. wait" help text no longer claims the comparison needs a term over 10 years.
