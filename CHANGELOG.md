@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.143.0] — 2026-12-02
+
+- FINC-245 Compound interest now shows five inputs up front (Starting balance, Contribution, Years and Months in one row, Annual return) and moves everything else into a Fine-tune drawer, grouped under Contributions, Withdrawals, Return & risk and Tax & fees, with a count of settings changed from the defaults and a Reset these link.
+
 ## [0.142.0] — 2026-12-02
 
 - FINC-244 The compound calculator has small-habit example chips ("$5 a day", "$15 a month", "$100 a month"); each fills in the contribution and frequency and shows a hook like "$5 a day for 30 years becomes about $X at 7%."
