@@ -993,9 +993,9 @@ legend {
   margin: 0.75rem 0 0.35rem;
 }
 .m-presets {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr));
-  gap: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
 .m-habit-hook {
   margin: 0.5rem 0 0;
@@ -1003,13 +1003,13 @@ legend {
 }
 .m-presets button {
   min-width: 0;
-  padding: 0.3rem 0.5rem;
+  padding: 0.2rem 0.7rem;
   overflow-wrap: anywhere;
-  min-height: 2.25rem;
+  min-height: 2rem;
   background: var(--raised-bg);
   color: var(--text);
   border: 1px solid var(--raised-border);
-  border-radius: 0.4rem;
+  border-radius: 1rem;
   font: inherit;
   cursor: pointer;
 }
@@ -1088,6 +1088,39 @@ legend {
 }
 .m-badge[hidden] {
   display: none;
+}
+.m-fine-group {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+.m-fine-title {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.m-inputs .field.m-changed {
+  outline: 2px solid var(--series-2);
+  outline-offset: 3px;
+  border-radius: 0.3rem;
+}
+.m-fine-reset {
+  display: block;
+  margin: 0.75rem 0 0 auto;
+}
+.m-fine-reset[hidden] {
+  display: none;
+}
+.m-inputs .m-term > input {
+  width: 4.5rem;
+  flex: 0 0 auto;
+}
+.m-inputs .m-term > .m-unit {
+  flex: 0 0 auto;
+  align-self: center;
+  color: var(--muted);
 }
 .m-dot {
   display: inline-block;
@@ -1508,6 +1541,13 @@ button.ghost {
     z-index: 2;
     padding: 0.5rem 0;
     background: var(--bg);
+  }
+  /* The inputs stay in view while tuning, scrolling on their own when the open drawer is taller. */
+  #compound-layout .m-inputs-col {
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow-y: auto;
   }
 }
 @media (max-width: 340px) {

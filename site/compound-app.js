@@ -91,7 +91,6 @@ const placeHero = () => (wide.matches ? resultsCol : layout).prepend(hero);
 wide.addEventListener('change', placeHero);
 placeHero();
 
-const presetsLabel = document.getElementById('compound-presets-label');
 const sliders = {};
 const inputs = {};
 // Moves a slider to a typed value; a value outside its range pins the thumb at the end and says so.
@@ -110,13 +109,53 @@ function setSlider(f, n) {
     over || under ? `${n}, ${over ? 'above' : 'below'} the slider range` : String(n),
   );
 }
-// The four inputs everyone needs sit in the group; the rest go under an Advanced disclosure.
+// The five inputs everyone needs sit in the group; the rest go in a Fine-tune drawer, under four headings.
+const FINE_TUNE_GROUPS = [
+  {
+    title: 'Contributions',
+    ids: ['annual', 'annualStepUp', 'contributeYears', 'contributeMonths', 'stepUp', 'timing'],
+  },
+  {
+    title: 'Withdrawals',
+    ids: [
+      'withdrawMode',
+      'withdrawal',
+      'withdrawPercent',
+      'withdrawFreq',
+      'withdrawFrom',
+      'withdrawStep',
+    ],
+  },
+  { title: 'Return & risk', ids: ['rateBasis', 'variance', 'volatility', 'frequency', 'target'] },
+  { title: 'Tax & fees', ids: ['accountType', 'taxRate', 'fee', 'inflation', 'basis'] },
+];
+const FINE_TUNE_SUMMARY =
+  'Contribution length and step-up, withdrawals, return range, compounding, tax, fees, inflation';
 const advanced = document.createElement('details');
 advanced.className = 'm-advanced';
 advanced.innerHTML =
-  '<summary><span class="m-group-title">Advanced</span> <span class="m-badge" id="compound-advanced-badge" hidden></span> <span class="m-group-summary">Contribution length and step-up, return range, compounding, tax, inflation</span></summary>';
+  '<summary><span class="m-group-title">Fine-tune</span> <span class="m-badge" id="compound-advanced-badge" hidden></span> <span class="m-group-summary"></span></summary>';
 const advancedBadge = advanced.querySelector('#compound-advanced-badge');
-group.insertBefore(advanced, presetsLabel);
+const advancedSummary = advanced.querySelector('summary');
+const advancedText = advanced.querySelector('.m-group-summary');
+const fineSections = new Map();
+for (const g of FINE_TUNE_GROUPS) {
+  const section = document.createElement('div');
+  section.className = 'm-fine-group';
+  section.innerHTML = `<h3 class="m-fine-title">${g.title} <span class="m-badge m-fine-count" hidden></span></h3>`;
+  advanced.append(section);
+  fineSections.set(g, section);
+}
+const resetFine = document.createElement('button');
+resetFine.type = 'button';
+resetFine.className = 'ghost m-fine-reset';
+resetFine.textContent = 'Reset these';
+resetFine.title =
+  'Put every Fine-tune setting back to its default; the five inputs above stay as they are.';
+resetFine.hidden = true;
+advanced.append(resetFine);
+const fineSectionOf = (id) => fineSections.get(FINE_TUNE_GROUPS.find((g) => g.ids.includes(id)));
+group.append(advanced);
 // "Contribute for" follows the term (Years and Months) until the user sets it shorter; it never runs past it.
 let follow = true;
 for (const f of COMPOUND_FIELDS) {
@@ -187,7 +226,7 @@ for (const f of COMPOUND_FIELDS) {
     input.setAttribute('aria-describedby', tip.id);
     label.append(tip);
   }
-  if (f.advanced) advanced.append(label);
+  if (f.advanced) fineSectionOf(f.id).append(label);
   else group.insertBefore(label, advanced);
 }
 
@@ -252,6 +291,41 @@ function syncUntil() {
   pair.className = 'm-amount-freq';
   amount.before(pair);
   pair.append(amount, freq);
+  const help = own.querySelector('.hint-text');
+  help.className = 'm-hint-more';
+  field.querySelector('.hint-text').append(help);
+  own.remove();
+}
+
+// Years and Months share one row, `[30] yr [0] mo`, with the Years slider beneath. Each box keeps its own
+// id, name and URL parameter; Months' help text moves behind the one "?".
+{
+  const years = inputs.years;
+  const months = inputs.months;
+  const own = months.parentElement;
+  const field = document.createElement('div');
+  field.className = 'field m-field-pair';
+  const wrapper = years.parentElement;
+  field.append(...wrapper.childNodes);
+  wrapper.replaceWith(field);
+  const caption = field.querySelector(':scope > span');
+  const name = document.createElement('label');
+  name.htmlFor = years.id;
+  name.textContent = 'Term';
+  caption.firstChild.replaceWith(name);
+  years.setAttribute('aria-label', 'Years');
+  months.setAttribute('aria-label', 'Months');
+  const unit = (t) => {
+    const s = document.createElement('span');
+    s.className = 'm-unit';
+    s.setAttribute('aria-hidden', 'true');
+    s.textContent = t;
+    return s;
+  };
+  const pair = document.createElement('div');
+  pair.className = 'm-amount-freq m-term';
+  years.before(pair);
+  pair.append(years, unit('yr'), months, unit('mo'));
   const help = own.querySelector('.hint-text');
   help.className = 'm-hint-more';
   field.querySelector('.hint-text').append(help);
@@ -504,6 +578,26 @@ function render() {
   advancedBadge.hidden = !changed.length;
   advancedBadge.textContent = `${changed.length} changed`;
   advancedBadge.title = `Changed from the default: ${changed.join(', ')}`;
+  advancedText.textContent = changed.length
+    ? `${changed.join(', ')} · changed from the default`
+    : FINE_TUNE_SUMMARY;
+  advancedSummary.setAttribute(
+    'aria-label',
+    changed.length ? `Fine-tune, ${changed.length} changed` : 'Fine-tune',
+  );
+  resetFine.hidden = !changed.length;
+  for (const [g, section] of fineSections) {
+    let n = 0;
+    for (const id of g.ids) {
+      const f = COMPOUND_FIELDS.find((x) => x.id === id);
+      const on = changed.includes(f.label);
+      inputs[id].closest('.field').classList.toggle('m-changed', on);
+      if (on) n++;
+    }
+    const count = section.querySelector('.m-fine-count');
+    count.hidden = !n;
+    count.textContent = `${n} changed`;
+  }
   const bad = invalidCompound(v);
   if (bad.length) {
     stopPlay();
@@ -901,6 +995,17 @@ window.addEventListener('hashchange', () => {
   }
 });
 
+// Puts only the Fine-tune settings back to their defaults (Contribute for follows the term again).
+resetFine.addEventListener('click', () => {
+  const v = values();
+  for (const f of COMPOUND_FIELDS) if (f.advanced) v[f.id] = f.default;
+  v.contributeYears = v.years;
+  v.contributeMonths = v.months;
+  writeValues(v);
+  render();
+  persist();
+  say('Fine-tune settings reset to defaults.');
+});
 document.getElementById('compound-reset').addEventListener('click', () => {
   writeValues(compoundDefaults());
   render();
