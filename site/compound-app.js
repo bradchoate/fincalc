@@ -13,6 +13,7 @@ import { CARD_H, CARD_W, cardSvg, shareCard, shareLink } from './compound-share.
 import { groupWhileTyping } from './grouping.js';
 import { csvFilename, tableCsv } from './export.js';
 import { groupAmount } from './mortgage.js';
+import { spinPaths, spinSummary, spinSummaryHtml } from './compound-spin.js';
 import {
   contribUnit,
   contributes,
@@ -718,6 +719,7 @@ function render() {
     ? `<p class="m-strip" id="compound-range">At a return of ${range.lowRate}% to ${range.highRate}% (${v.rate}% ± ${v.variance} points), the balance after ${monthsText(termMonths(v))} lands between <strong>${money(range.low.futureValue)}</strong> and <strong>${money(range.high.futureValue)}</strong>${unit}, with ${money(r.futureValue)} at ${v.rate}%. The shaded band on the chart shows that range.</p>`
     : '';
   const sim = marketSimulation(v);
+  const spinNow = spin && spin.key === JSON.stringify(v) ? spin : null;
   const simNote = sim
     ? `<p class="m-strip" id="compound-sim">With returns that swing ${sim.volatility} points a year around ${v.rate}% (${sim.runs.toLocaleString('en-US')} simulated market histories), the balance after ${monthsText(termMonths(v))} is <strong>${money(sim.midBalance)}</strong> in the middle. Nine in ten histories end above <strong>${money(sim.lowBalance)}</strong> and one in ten ends above <strong>${money(sim.highBalance)}</strong>${unit}. The shaded band on the chart runs from the 10th to the 90th percentile.</p>`
     : '';
@@ -776,7 +778,8 @@ function render() {
     ${feeNote}
     ${goal}
     ${sim ? simNote : rangeNote}
-    <div class="m-panelbox">${compoundChartHtml(r.years, money, sim ? { low: sim.low.years, high: sim.high.years, label: '10th to 90th percentile' } : range && { low: range.low.years, high: range.high.years, lowRate: range.lowRate, highRate: range.highRate }, v.basis, v.target > 0 ? v.target : null, yearlyCrossover(r.years, contributionMonths(v)), doubling, ageOf(v))}</div>
+    <div class="m-panelbox">${compoundChartHtml(r.years, money, sim ? { low: sim.low.years, high: sim.high.years, label: '10th to 90th percentile' } : range && { low: range.low.years, high: range.high.years, lowRate: range.lowRate, highRate: range.highRate }, v.basis, v.target > 0 ? v.target : null, yearlyCrossover(r.years, contributionMonths(v)), doubling, ageOf(v), spinNow?.paths ?? null)}</div>
+    ${spinNow ? spinSummaryHtml(spinSummary(spinNow.paths, v.target > 0 ? v.target : null), money, monthsText(termMonths(v)), v.target > 0 ? v.target : null, unit) : ''}
     <div class="m-table-wrap"><table class="m-table m-stack" id="compound-levers"><caption>What moves the needle: change one thing at a time${unit}. The changes cost different amounts, so compare each gain with the extra you put in.</caption>
       <thead><tr><th scope="col">Change</th><th scope="col">Balance after ${monthsText(termMonths(v))}</th><th scope="col">Difference</th><th scope="col">Extra you put in</th></tr></thead>
       <tbody><tr><th scope="row">Your inputs</th><td>${money(levers.base)}</td><td>&mdash;</td><td>&mdash;</td></tr>${leverRows}</tbody></table></div>
@@ -814,6 +817,21 @@ function render() {
   explainer.hidden = false;
   wireChart(out.querySelector('.cc-wrap'), r.years, ageOf(v));
   wirePlay(out.querySelector('.cc-figure'), r.years, ageOf(v));
+  if (spinNow && spinAnimate && !reducedMotion())
+    out.querySelector('.cc-wrap').classList.add('cc-spin-anim');
+  spinAnimate = false;
+  out.querySelector('.cc-spin-btn')?.addEventListener('click', () => {
+    const paths = spinPaths(v);
+    if (!paths) {
+      say('Set a Volatility above 0 under Return & risk, then spin the market.');
+      return;
+    }
+    spin = { key: JSON.stringify(v), paths };
+    spinAnimate = true;
+    render();
+    say(`Spun ${paths.length} possible market histories.`);
+    out.querySelector('.cc-spin-btn')?.focus();
+  });
   for (const b of out.querySelectorAll('.cc-wait button')) {
     b.addEventListener('click', () => {
       waitChoice = Number(b.dataset.wait);
@@ -885,6 +903,9 @@ function wireChart(wrap, years, age = null) {
   });
 }
 
+// The last spin of the market: its paths and the inputs they were drawn for. Changing any input drops it.
+let spin = null;
+let spinAnimate = false;
 let waitChoice = WAIT_CHOICES[WAIT_CHOICES.length - 1];
 let stopPlay = () => {};
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -3,6 +3,7 @@
 // totalContributed, totalInterest, balance }]. compound-app.js wires the hover and tap tooltip.
 import { ageLabel, monthsText, yearLabel } from './compound.js';
 import { milestones } from './compound-play.js';
+import { spinLinesSvg } from './compound-spin.js';
 
 const W = 720;
 const H = 400;
@@ -111,6 +112,7 @@ export function compoundChartHtml(
   yearly = null,
   doubling = null,
   age = null,
+  spin = null,
 ) {
   const last = rows[rows.length - 1];
   const xs = [0, ...rows.map((r) => r.year)];
@@ -122,7 +124,9 @@ export function compoundChartHtml(
   const edge = (b) => [put[0], ...b.map((r, i) => Math.max(r.balance, put[i + 1]))];
   const lowBal = band ? edge(band.low) : null;
   const highBal = band ? edge(band.high) : null;
-  const ticks = niceTicks(Math.max(...bal, ...(highBal ?? []), target ?? 0, 1));
+  const ticks = niceTicks(
+    Math.max(...bal, ...(highBal ?? []), ...(spin ? spin.flat() : []), target ?? 0, 1),
+  );
   const yMax = ticks[ticks.length - 1];
   const sx = (x) => PAD.l + (x / last.year) * (W - PAD.l - PAD.r);
   const sy = (y) => H - PAD.b - (y / yMax) * (H - PAD.t - PAD.b);
@@ -142,6 +146,7 @@ export function compoundChartHtml(
   svg += `<clipPath id="cc-reveal"><rect class="cc-reveal" x="0" y="0" width="${W}" height="${H}"/></clipPath><g clip-path="url(#cc-reveal)">`;
   svg += `<path d="${line(bal)}${base}" style="fill:var(--series-2);fill-opacity:0.45;stroke:var(--series-2)" stroke-width="2"/>`;
   svg += `<path d="${line(put)}${base}" style="fill:var(--series-1);fill-opacity:0.6;stroke:var(--series-1)" stroke-width="2"/>`;
+  if (spin) svg += spinLinesSvg(spin, xs, sx, sy);
   if (band) {
     const back = highBal
       .map((v, i) => `L${f(sx(xs[i]))},${f(sy(v))}`)
@@ -356,12 +361,15 @@ export function compoundChartHtml(
   const doublingText = dots.length
     ? ` Your balance reaches ${dots.map((d) => `${d.multiple} times your starting balance at ${d.year.toFixed(1)} years`).join(', ')}, marked on the line.`
     : '';
-  const description = `Stacked area chart over ${monthsText(Math.round(last.year * 12))}. What you put in grows to ${fmt(last.totalContributed)} and the interest earned on top of it reaches ${fmt(last.totalInterest)}, for a balance of ${fmt(last.balance)} in year ${yearLabel(last.year)}. ${crossText}${stopText}${bandText}${targetText}${doublingText} ${age === null ? '' : ` The horizontal axis is your age, starting at ${age} today.`} The full values for every year are in the table below.`;
+  const spinText = spin
+    ? ` Faint lines show ${spin.length} simulated market histories around it.`
+    : '';
+  const description = `Stacked area chart over ${monthsText(Math.round(last.year * 12))}. What you put in grows to ${fmt(last.totalContributed)} and the interest earned on top of it reaches ${fmt(last.totalInterest)}, for a balance of ${fmt(last.balance)} in year ${yearLabel(last.year)}. ${crossText}${stopText}${bandText}${targetText}${doublingText}${spinText} ${age === null ? '' : ` The horizontal axis is your age, starting at ${age} today.`} The full values for every year are in the table below.`;
   const play = `<div class="cc-play no-print"><button type="button" class="ghost cc-play-btn">Play</button><button type="button" class="ghost cc-skip-btn" disabled>Skip to end</button><span class="cc-readout" aria-hidden="true"></span></div>`;
   const msList = groups.length
     ? `<ol class="cc-ms-list">${groups.map((g) => `<li data-year="${g.year}"><strong>Year ${yearLabel(g.year)}:</strong> ${escape(g.texts.join('; '))}</li>`).join('')}</ol>`
     : '';
-  return `<figure class="m-chart cc-figure">${chartKeyHtml(band, basis)}${play}<div class="cc-wrap" id="compound-chart" tabindex="0" data-points="${escape(JSON.stringify(xy))}" aria-describedby="compound-chart-desc">${svg}<div class="cc-tip" hidden></div><p class="cc-pop" hidden></p></div>${msList}${doubling ? doublingListHtml(doubling, fmt) : ''}<p class="visually-hidden" id="compound-chart-desc">${escape(description)}</p></figure>`;
+  return `<figure class="m-chart cc-figure">${chartKeyHtml(band, basis)}${play}<div class="cc-spin-row no-print"><button type="button" class="ghost cc-spin-btn">${spin ? 'Spin again' : 'Spin the market'}</button></div><div class="cc-wrap" id="compound-chart" tabindex="0" data-points="${escape(JSON.stringify(xy))}" aria-describedby="compound-chart-desc">${svg}<div class="cc-tip" hidden></div><p class="cc-pop" hidden></p></div>${msList}${doubling ? doublingListHtml(doubling, fmt) : ''}<p class="visually-hidden" id="compound-chart-desc">${escape(description)}</p></figure>`;
 }
 
 // The list under the chart: one row per doubling with the dollars it added (each is twice the one

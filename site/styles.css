@@ -2523,3 +2523,37 @@ input[type='range'].out-of-range {
 .cc-dbl-empty {
   margin: 0.4rem 0 0;
 }
+
+/* Spin the market: faint simulated paths that draw on one after another; reduced motion shows them still. */
+.cc-spin-line {
+  fill: none;
+  stroke: var(--series-2);
+  stroke-opacity: 0.25;
+  stroke-width: 1.5;
+}
+.cc-spin-anim .cc-spin-line {
+  stroke-dasharray: 1;
+  animation: cc-spin-draw 1.2s ease-out backwards;
+  animation-delay: calc(var(--i) * 25ms);
+}
+@keyframes cc-spin-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc-spin-anim .cc-spin-line {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}
+.cc-spin-row {
+  margin-bottom: 0.5rem;
+}
+.cc-spin-row button {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.85rem;
+}
