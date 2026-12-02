@@ -3,10 +3,12 @@ import { faqCard } from './compound-faq.js';
 import {
   compareChartHtml,
   compoundChartHtml,
+  compoundPlot,
   compoundTip,
   crossoverYear,
   stopYear,
 } from './compound-chart.js';
+import { PLAY_MS, balanceAt, milestones } from './compound-play.js';
 import { CARD_H, CARD_W, cardSvg, shareCard, shareLink } from './compound-share.js';
 import { groupWhileTyping } from './grouping.js';
 import { csvFilename, tableCsv } from './export.js';
@@ -439,6 +441,7 @@ function render() {
   advancedBadge.title = `Changed from the default: ${changed.join(', ')}`;
   const bad = invalidCompound(v);
   if (bad.length) {
+    stopPlay();
     hero.innerHTML = '';
     explainer.hidden = true;
     out.innerHTML = `<p class="placeholder" role="alert">Enter a valid value for: ${bad
@@ -568,6 +571,7 @@ function render() {
     .join('');
   explainer.hidden = false;
   wireChart(out.querySelector('.cc-wrap'), r.years);
+  wirePlay(out.querySelector('.cc-figure'), r.years);
   for (const b of out.querySelectorAll('.cc-basis button')) {
     b.addEventListener('click', () => {
       if (inputs.basis.value === b.dataset.basis) return;
@@ -630,6 +634,115 @@ function wireChart(wrap, years) {
       show(index < 0 ? (step > 0 ? 0 : points.length - 1) : index + step);
     } else if (e.key === 'Escape') hide();
   });
+}
+
+let stopPlay = () => {};
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const liveRegions = [hero, out];
+
+// Play grows the chart from Today to the last year, counts the headline up with it and pops each
+// milestone as its year passes. Pause holds the current year. The live regions go quiet while it
+// runs and the status line announces only start, pause and finish. Reduced motion gets the
+// finished chart with the markers, no Play.
+function wirePlay(figure, years) {
+  stopPlay();
+  const playBtn = figure.querySelector('.cc-play-btn');
+  const skipBtn = figure.querySelector('.cc-skip-btn');
+  if (reducedMotion()) {
+    figure.querySelector('.cc-play').hidden = true;
+    return;
+  }
+  const wrap = figure.querySelector('.cc-wrap');
+  const rect = figure.querySelector('.cc-reveal');
+  const pop = figure.querySelector('.cc-pop');
+  const readout = figure.querySelector('.cc-readout');
+  const figureEl = hero.querySelector('.m-hero-figure span');
+  const finalText = figureEl.textContent;
+  const [, , vw] = figure.querySelector('svg').getAttribute('viewBox').split(' ').map(Number);
+  const plot = compoundPlot(years);
+  const marks = milestones(years);
+  const dots = [...figure.querySelectorAll('.cc-ms')];
+  const items = [...figure.querySelectorAll('.cc-ms-list li')];
+  const last = plot.last;
+  let raf = 0;
+  let popTimer = 0;
+  let pos = 0;
+  let shown = -1;
+  let began = 0;
+  const quiet = (on) => {
+    for (const r of liveRegions) r.setAttribute('aria-live', on ? 'off' : 'polite');
+  };
+  const at = (p) => {
+    rect.setAttribute('width', (plot.left + (p / last) * (plot.right - plot.left)) * vw);
+    figureEl.textContent = money(balanceAt(years, p));
+    readout.textContent = `Year ${yearLabel(Math.floor(p))} of ${yearLabel(last)} \u00b7 ${money(balanceAt(years, p))}`;
+    for (const d of dots) d.classList.toggle('on', Number(d.dataset.year) <= p);
+    for (const li of items) li.classList.toggle('on', Number(li.dataset.year) <= p);
+  };
+  const hold = () => {
+    cancelAnimationFrame(raf);
+    clearTimeout(popTimer);
+    raf = 0;
+    pop.hidden = true;
+  };
+  const finish = (text) => {
+    hold();
+    wrap.classList.remove('cc-anim');
+    rect.setAttribute('width', vw);
+    figureEl.textContent = finalText;
+    readout.textContent = '';
+    for (const d of dots) d.classList.add('on');
+    for (const li of items) li.classList.add('on');
+    skipBtn.disabled = true;
+    playBtn.textContent = 'Replay';
+    pos = 0;
+    quiet(false);
+    if (text) say(text);
+  };
+  const frame = (now) => {
+    pos = Math.min(last, ((now - began) / PLAY_MS) * last);
+    at(pos);
+    const hit = marks.filter((m) => m.year <= pos && m.year > shown);
+    if (hit.length) {
+      shown = pos;
+      pop.textContent = hit.map((m) => `Year ${yearLabel(m.year)}: ${m.text}`).join('. ');
+      pop.hidden = false;
+      clearTimeout(popTimer);
+      popTimer = setTimeout(() => (pop.hidden = true), 2500);
+    }
+    if (pos < last) raf = requestAnimationFrame(frame);
+    else finish(`Finished. Future value ${finalText}.`);
+  };
+  const run = (from) => {
+    wrap.classList.add('cc-anim');
+    skipBtn.disabled = false;
+    playBtn.textContent = 'Pause';
+    quiet(true);
+    began = performance.now() - (from / last) * PLAY_MS;
+    at(from);
+    raf = requestAnimationFrame(frame);
+  };
+  stopPlay = () => {
+    hold();
+    quiet(false);
+  };
+  playBtn.addEventListener('click', () => {
+    if (raf) {
+      hold();
+      playBtn.textContent = 'Play';
+      quiet(false);
+      say(`Paused at ${readout.textContent}.`);
+    } else if (wrap.classList.contains('cc-anim')) {
+      quiet(true);
+      run(pos);
+    } else {
+      shown = -1;
+      pos = 0;
+      say('Playing.');
+      run(0);
+    }
+  });
+  skipBtn.addEventListener('click', () => finish(`Skipped to the end. Future value ${finalText}.`));
 }
 
 const say = (text) => {

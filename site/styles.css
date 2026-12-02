@@ -2350,6 +2350,72 @@ input[type='range'].out-of-range {
   accent-color: var(--muted);
   opacity: 0.6;
 }
+/* Compound chart: Play, milestone markers and pops */
+.cc-play {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+.cc-play button {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.85rem;
+}
+.cc-ms circle {
+  fill: var(--bg);
+  stroke: var(--series-3);
+  stroke-width: 3;
+}
+.cc-ms text {
+  fill: var(--fg, currentColor);
+}
+.cc-readout {
+  align-self: center;
+  margin-left: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cc-anim .cc-ms:not(.on) {
+  opacity: 0;
+}
+.cc-anim .cc-ms.on {
+  animation: cc-pop 0.5s ease-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes cc-pop {
+  from {
+    transform: scale(0.2);
+  }
+  60% {
+    transform: scale(1.6);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.cc-pop {
+  position: absolute;
+  top: 0.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 90%;
+  margin: 0;
+  padding: 0.3rem 0.7rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-align: center;
+  background: var(--bg);
+  border: 2px solid var(--series-3);
+  border-radius: 1rem;
+  pointer-events: none;
+}
+.cc-ms-list {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.9rem;
+}
 
 .m-share {
   margin: 0.75rem 0 0;

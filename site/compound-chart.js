@@ -2,6 +2,7 @@
 // interest it has earned stacked on top. Pure (data in, strings out). rows: [{ year, contributions,
 // totalContributed, totalInterest, balance }]. compound-app.js wires the hover and tap tooltip.
 import { monthsText, yearLabel } from './compound.js';
+import { milestones } from './compound-play.js';
 
 const W = 720;
 const H = 400;
@@ -133,6 +134,7 @@ export function compoundChartHtml(
     svg += `<text x="${f(sx(y))}" y="${H - 12}" text-anchor="${y === 0 ? 'start' : 'middle'}" font-size="13">${y === 0 ? 'Today' : y}</text>`;
   }
   svg += `<text x="${W - PAD.r}" y="${H - 12}" text-anchor="end" font-size="13" class="cc-edge">${last.year % step === 0 ? '' : `Year ${yearLabel(last.year)}`}</text>`;
+  svg += `<clipPath id="cc-reveal"><rect class="cc-reveal" x="0" y="0" width="${W}" height="${H}"/></clipPath><g clip-path="url(#cc-reveal)">`;
   svg += `<path d="${line(bal)}${base}" style="fill:var(--series-2);fill-opacity:0.45;stroke:var(--series-2)" stroke-width="2"/>`;
   svg += `<path d="${line(put)}${base}" style="fill:var(--series-1);fill-opacity:0.6;stroke:var(--series-1)" stroke-width="2"/>`;
   if (band) {
@@ -142,6 +144,7 @@ export function compoundChartHtml(
       .join('');
     svg += `<path d="${line(lowBal)}${back}Z" class="cc-band" style="fill:var(--series-2);fill-opacity:0.25;stroke:var(--series-2)" stroke-width="1" stroke-dasharray="4 3"/>`;
   }
+  svg += '</g>';
   const intY = band ? sy(lowBal[lowBal.length - 1]) + 40 : sy(bal[bal.length - 1]) + 20;
   if (band) {
     const end = f(sx(last.year) - 4);
@@ -185,21 +188,19 @@ export function compoundChartHtml(
     svg += `<text x="${f(cx + (right ? 10 : -10))}" y="${PAD.t + 12}" text-anchor="${right ? 'start' : 'end'}" font-size="14" font-weight="600" class="cc-year-label">${text}</text>`;
   }
   if (cross !== null) {
-    const row = rows.find((x) => x.year === cross);
     const cx = sx(cross);
-    const cy = sy(row.totalContributed);
-    const { right, text } =
-      yearly === null
-        ? place(
-            cx,
-            `Interest passes contributions in year ${yearLabel(cross)}`,
-            `Crossover: year ${yearLabel(cross)}`,
-            -1,
-          )
-        : place(cx, `In total: year ${yearLabel(cross)}`, `Total: ${yearLabel(cross)}`, 1);
     svg += `<line x1="${f(cx)}" x2="${f(cx)}" y1="${PAD.t}" y2="${f(sy(0))}" class="marker cc-cross"/>`;
-    svg += `<circle cx="${f(cx)}" cy="${f(cy)}" r="6" class="cc-cross-dot"/>`;
-    svg += `<text x="${f(cx + (right ? 10 : -10))}" y="${PAD.t + (stacked ? 30 : 12)}" text-anchor="${right ? 'start' : 'end'}" font-size="14" font-weight="600" class="cc-cross-label">${text}</text>`;
+    // With only one crossover the numbered milestone names it; beside the yearly one it keeps its label.
+    if (yearly !== null) {
+      const { right, text } = place(
+        cx,
+        `In total: year ${yearLabel(cross)}`,
+        `Total: ${yearLabel(cross)}`,
+        1,
+      );
+      svg += `<circle cx="${f(cx)}" cy="${f(sy(rows.find((x) => x.year === cross).totalContributed))}" r="6" class="cc-cross-dot"/>`;
+      svg += `<text x="${f(cx + (right ? 10 : -10))}" y="${PAD.t + (stacked ? 30 : 12)}" text-anchor="${right ? 'start' : 'end'}" font-size="14" font-weight="600" class="cc-cross-label">${text}</text>`;
+    }
   }
   const stop = stopYear(rows);
   if (stop !== null) {
@@ -214,6 +215,19 @@ export function compoundChartHtml(
     svg += `<circle cx="${f(sxp)}" cy="${f(sy(rows.find((x) => x.year === stop).totalContributed))}" r="6" class="cc-stop-dot"/>`;
     svg += `<text x="${f(sxp + (right ? 10 : -10))}" y="${PAD.t + (stacked ? 48 : 30)}" text-anchor="${right ? 'start' : 'end'}" font-size="14" font-weight="600" class="cc-stop-label">${text}</text>`;
   }
+  // One numbered dot and list entry per milestone year; two milestones in a year share both.
+  const groups = [];
+  for (const m of milestones(rows)) {
+    const g = groups.find((x) => x.year === m.year);
+    if (g) g.texts.push(m.text);
+    else groups.push({ year: m.year, texts: [m.text] });
+  }
+  groups.forEach((g, i) => {
+    const row = rows.find((x) => x.year === g.year);
+    const cx = f(sx(g.year));
+    const cy = f(sy(Math.max(row.balance, row.totalContributed)));
+    svg += `<g class="cc-ms" data-year="${g.year}" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="11"/><text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700">${i + 1}</text></g>`;
+  });
   svg += `<line class="crosshair cc-hover-line cc-off" x1="0" x2="0" y1="${PAD.t}" y2="${f(sy(0))}"/>`;
   svg += `<circle class="cc-hover-dot cc-off" r="5" cx="0" cy="0"/>`;
   svg += '</svg>';
@@ -238,7 +252,11 @@ export function compoundChartHtml(
       ? ''
       : ` A dashed line marks your goal of ${fmt(target)}, which the balance ${last.balance >= target ? 'reaches' : 'does not reach'} by year ${yearLabel(last.year)}.`;
   const description = `Stacked area chart over ${monthsText(Math.round(last.year * 12))}. What you put in grows to ${fmt(last.totalContributed)} and the interest earned on top of it reaches ${fmt(last.totalInterest)}, for a balance of ${fmt(last.balance)} in year ${yearLabel(last.year)}. ${crossText}${stopText}${bandText}${targetText} The full values for every year are in the table below.`;
-  return `<figure class="m-chart cc-figure">${chartKeyHtml(band, basis)}<div class="cc-wrap" tabindex="0" data-points="${escape(JSON.stringify(xy))}" aria-describedby="compound-chart-desc">${svg}<div class="cc-tip" hidden></div></div><p class="visually-hidden" id="compound-chart-desc">${escape(description)}</p></figure>`;
+  const play = `<div class="cc-play no-print"><button type="button" class="ghost cc-play-btn">Play</button><button type="button" class="ghost cc-skip-btn" disabled>Skip to end</button><span class="cc-readout" aria-hidden="true"></span></div>`;
+  const msList = groups.length
+    ? `<ol class="cc-ms-list">${groups.map((g) => `<li data-year="${g.year}"><strong>Year ${yearLabel(g.year)}:</strong> ${escape(g.texts.join('; '))}</li>`).join('')}</ol>`
+    : '';
+  return `<figure class="m-chart cc-figure">${chartKeyHtml(band, basis)}${play}<div class="cc-wrap" tabindex="0" data-points="${escape(JSON.stringify(xy))}" aria-describedby="compound-chart-desc">${svg}<div class="cc-tip" hidden></div><p class="cc-pop" hidden></p></div>${msList}<p class="visually-hidden" id="compound-chart-desc">${escape(description)}</p></figure>`;
 }
 
 // Two horizontal bars for the start-early comparison: each end balance, with the part that was

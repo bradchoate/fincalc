@@ -271,7 +271,7 @@ test('compound chart marks the year interest passes contributions at the default
   assert.ok(years[cross - 1].totalInterest > years[cross - 1].totalContributed);
   assert.ok(cross === 1 || years[cross - 2].totalInterest <= years[cross - 2].totalContributed);
   const html = compoundChartHtml(years, (n) => `$${Math.round(n)}`);
-  assert.match(html, new RegExp(`Interest passes contributions in year ${cross}`));
+  assert.match(html, new RegExp(`Interest earned passes what you put in during year ${cross}`));
   assert.match(html, /cc-hover-line/);
 });
 
@@ -301,27 +301,14 @@ test('compound tooltip numbers match the table row for every year', () => {
   }
 });
 
-test('compound chart keeps the crossover label inside the plot and hides hover marks at rest', () => {
+test('compound chart marks the crossover with a line and numbered entry, and hides hover marks at rest', () => {
   const fmt = (n) => `$${Math.round(n)}`;
-  for (const v of [
-    compoundDefaults(),
-    { ...compoundDefaults(), years: 10, rate: 12 },
-    { ...compoundDefaults(), years: 40, start: 0, monthly: 100, rate: 9 },
-  ]) {
-    const html = compoundChartHtml(simulateCompound(v).years, fmt);
-    const m = html.match(
-      /<text x="([\d.]+)"[^>]*text-anchor="(start|end)"[^>]*class="cc-cross-label">([^<]*)</,
-    );
-    if (!m) continue;
-    const x = Number(m[1]);
-    const width = m[3].length * 8;
-    const [lo, hi] = m[2] === 'end' ? [x - width, x] : [x, x + width];
-    assert.ok(lo >= 80 && hi <= 700, `label ${m[3]} spans ${lo}-${hi}`);
-  }
   const html = compoundChartHtml(simulateCompound(compoundDefaults()).years, fmt);
   assert.match(html, /cc-hover-line cc-off/);
   assert.match(html, /cc-hover-dot cc-off/);
   assert.doesNotMatch(html, /<(line|circle)[^>]* hidden/);
+  assert.doesNotMatch(html, /cc-cross-label/);
+  assert.match(html, /cc-cross/);
 });
 
 test('lever table: base equals the headline and each row matches a direct rerun', () => {
