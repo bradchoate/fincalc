@@ -36,6 +36,8 @@ import {
   hasAge,
   COMPOUND_INPUTS_KEY,
   COMPOUND_PRESETS,
+  HABIT_PRESETS,
+  habitHook,
   compoundDefaults,
   compoundingExplainer,
   decodeCompound,
@@ -306,26 +308,35 @@ function writeValues(v) {
 }
 
 const presets = document.getElementById('compound-presets');
-for (const p of COMPOUND_PRESETS) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.textContent = p.label;
-  b.dataset.preset = p.id;
-  b.addEventListener('click', () => {
-    const next = { ...values(), ...p.values };
-    if ('years' in p.values) next.months = 0;
-    if ('contributeYears' in p.values) next.contributeMonths = 0;
-    if (follow && !('contributeYears' in p.values)) {
-      next.contributeYears = next.years;
-      next.contributeMonths = next.months;
-    }
-    writeValues(next);
-    render();
-    persist();
-    say('');
-  });
-  presets.append(b);
+const habits = document.getElementById('compound-habits');
+const habitHookEl = document.getElementById('compound-habit-hook');
+const applyPreset = (p) => {
+  const next = { ...values(), ...p.values };
+  if ('years' in p.values) next.months = 0;
+  if ('contributeYears' in p.values) next.contributeMonths = 0;
+  if (follow && !('contributeYears' in p.values)) {
+    next.contributeYears = next.years;
+    next.contributeMonths = next.months;
+  }
+  writeValues(next);
+  render();
+  persist();
+  say('');
+};
+for (const [list, host] of [
+  [COMPOUND_PRESETS, presets],
+  [HABIT_PRESETS, habits],
+]) {
+  for (const p of list) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = p.label;
+    b.dataset.preset = p.id;
+    b.addEventListener('click', () => applyPreset(p));
+    host.append(b);
+  }
 }
+const allPresets = [...COMPOUND_PRESETS, ...HABIT_PRESETS];
 
 // The three answers to "what would it take to reach the target?"; empty when no target is set.
 function goalPanel(v, g, unit) {
@@ -481,13 +492,14 @@ function render() {
   syncContribute();
   syncUntil();
   const v = values();
-  for (const b of presets.children) {
-    const p = COMPOUND_PRESETS.find((x) => x.id === b.dataset.preset);
-    b.setAttribute(
-      'aria-pressed',
-      String(Object.keys(p.values).every((id) => p.values[id] === v[id])),
-    );
+  let habitOn = null;
+  for (const b of [...presets.children, ...habits.children]) {
+    const p = allPresets.find((x) => x.id === b.dataset.preset);
+    const on = Object.keys(p.values).every((id) => p.values[id] === v[id]);
+    b.setAttribute('aria-pressed', String(on));
+    if (on && HABIT_PRESETS.includes(p)) habitOn = p;
   }
+  habitHookEl.hidden = true;
   const changed = advancedChanged(v);
   advancedBadge.hidden = !changed.length;
   advancedBadge.textContent = `${changed.length} changed`;
@@ -509,6 +521,10 @@ function render() {
   const today = v.basis === 'today';
   const r = today ? inTodaysDollars(nominal, v.inflation) : nominal;
   const unit = today ? " (today's dollars)" : '';
+  if (habitOn) {
+    habitHookEl.textContent = habitHook(habitOn, r.futureValue, today);
+    habitHookEl.hidden = false;
+  }
   const cross = crossoverYear(r.years);
   const crossoverLines = crossoverNote(v, r);
   const doubleTile = doubleTileText(v);

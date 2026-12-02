@@ -997,6 +997,10 @@ legend {
   grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr));
   gap: 0.5rem;
 }
+.m-habit-hook {
+  margin: 0.5rem 0 0;
+  font-weight: 600;
+}
 .m-presets button {
   min-width: 0;
   padding: 0.3rem 0.5rem;

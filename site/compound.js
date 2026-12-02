@@ -415,6 +415,34 @@ export const COMPOUND_PRESETS = [
   },
 ];
 
+// Small-habit presets: a relatable amount from zero, 7% for 30 years. Daily is not a contribution
+// frequency, so "$5 a day" is saved as $35 a week. `habit` is the phrase the one-line hook opens with.
+const habit = (id, habitText, label, monthly, contribFrequency) => ({
+  id,
+  habit: habitText,
+  label,
+  values: {
+    start: 0,
+    monthly,
+    contribFrequency,
+    annual: 0,
+    rate: 7,
+    years: 30,
+    months: 0,
+    contributeYears: 30,
+    contributeMonths: 0,
+  },
+});
+export const HABIT_PRESETS = [
+  habit('coffee', '$5 a day', '$5 a day (a coffee)', 35, 'weekly'),
+  habit('streaming', '$15 a month', '$15 a month (a streaming plan)', 15, 'monthly'),
+  habit('hundred', '$100 a month', '$100 a month', 100, 'monthly'),
+];
+
+// "$5 a day for 30 years becomes about $X at 7%." where $X is the page's own future value.
+export const habitHook = (p, futureValue, today) =>
+  `${p.habit} for ${p.values.years} years becomes about ${roundedMoney(futureValue)} at ${p.values.rate}%${today ? " (today's dollars)" : ''}.`;
+
 export function compoundDefaults() {
   const v = {};
   for (const f of COMPOUND_FIELDS) v[f.id] = f.default;
