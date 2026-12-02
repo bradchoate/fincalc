@@ -1067,6 +1067,7 @@ legend {
   display: none;
 }
 .m-advanced .m-group-summary {
+  float: none;
   margin-left: 0.5rem;
   color: var(--muted);
   font-size: 0.85rem;
