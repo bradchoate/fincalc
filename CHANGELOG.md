@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.138.0] — 2026-12-02
+
+- FINC-240 The compound chart marks each doubling of your balance (2×, 4×, 8× …) with a dot and a year, shows what each doubling added, and links the Rule of 72 explainer to them; labels that would overlap other chart marks are dropped and the dot kept.
+
 ## [0.137.0] — 2026-12-02
 
 - FINC-238 The compound interest growth chart has a Play button that animates the balance year by year with milestone pops, plus Pause, Skip to end and Replay; reduced-motion users see the finished chart with the same numbered milestones.
