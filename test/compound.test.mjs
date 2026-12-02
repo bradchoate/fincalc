@@ -1148,6 +1148,7 @@ test("growthRates steps the effective rate down for tax, then inflation in today
     ...modelDefaults(),
     rate: 9,
     rateBasis: 'effective',
+    frequency: 'annually',
     taxRate: 20,
     basis: 'future',
     inflation: 3,

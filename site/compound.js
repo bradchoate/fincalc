@@ -581,7 +581,14 @@ export const interestTax = (v) =>
 // interest, then (only in today's dollars) after inflation too. `net` is the last one that applies.
 export function growthRates(v) {
   const effective = effectiveAnnualRate(v);
-  const afterTax = effective * (1 - interestTax(v) / 100);
+  // The simulation takes the tax off each period's rate, so the yearly growth is that taxed rate compounded.
+  const tax = interestTax(v);
+  let afterTax = effective;
+  if (tax > 0) {
+    const k = PERIODS_PER_YEAR[v.frequency] ?? 12;
+    const nom = nominalRate(v.rate / 100, k, v.rateBasis) * (1 - tax / 100);
+    afterTax = 100 * (k === Infinity ? Math.expm1(nom) : (1 + nom / k) ** k - 1);
+  }
   // The monthly fee comes off the balance, so it takes a twelfth of the percent twelve times over.
   const afterFees =
     v.fee > 0 ? (1 + afterTax / 100) * (1 - v.fee / 1200) ** 12 * 100 - 100 : afterTax;
@@ -590,9 +597,31 @@ export function growthRates(v) {
   return { effective, afterTax, afterFees, real, net: real ?? afterFees };
 }
 
+// A taxable stock account owes tax on dividends and, on a sale, on the gain, so it does not grow at a
+// steady rate: its doubling time is read off the simulated balance after tax instead.
+const stocksTaxed = (v) => v.accountType === 'stocks' && (v.taxRate ?? 0) > 0;
+
+// Years for the starting balance alone (no contributions or withdrawals), after the tax a sale would
+// trigger, to reach twice what was put in; null when it does not within MAX_YEARS.
+function stocksYearsToDouble(v) {
+  if (!(v.start > 0)) return null;
+  const run = simulateCompound({
+    ...v,
+    monthly: 0,
+    annual: 0,
+    withdrawal: 0,
+    withdrawPercent: 0,
+    years: MAX_YEARS,
+    months: 0,
+  });
+  const rows = v.basis === 'today' ? inTodaysDollars(run, v.inflation).years : run.years;
+  return doublingPoints(rows, v.start)[0]?.year ?? null;
+}
+
 // Years for a lump sum to double at the rate it really grows (after tax, and after inflation in
 // today's dollars); null when that rate leaves nothing to compound.
 export function yearsToDouble(v) {
+  if (stocksTaxed(v)) return stocksYearsToDouble(v);
   const net = growthRates(v).net / 100;
   return net > 0 ? Math.log(2) / Math.log1p(net) : null;
 }
@@ -601,7 +630,7 @@ export function yearsToDouble(v) {
 export function doubleTileText(v) {
   const years = yearsToDouble(v);
   const adjusts = [
-    interestTax(v) > 0 && 'tax',
+    (interestTax(v) > 0 || stocksTaxed(v)) && 'tax',
     v.fee > 0 && 'fees',
     v.basis === 'today' && 'inflation',
   ]
@@ -609,7 +638,7 @@ export function doubleTileText(v) {
     .join(' and ');
   if (years === null)
     return { value: 'Never', caption: `Needs a positive return after ${adjusts || 'tax'}` };
-  const rate = growthRates(v).net;
+  const rate = stocksTaxed(v) ? (2 ** (1 / years) - 1) * 100 : growthRates(v).net;
   return {
     value: `${years < 10 ? years.toFixed(1) : Math.round(years)} years`,
     caption: adjusts
@@ -1475,11 +1504,17 @@ export function compoundingExplainer(v, r) {
   if (v.rate > 0) {
     // The rate the model actually compounds at: after tax, and after inflation in today's dollars.
     const afterTax = v.rate * (1 - interestTax(v) / 100) - (v.fee ?? 0);
-    const eff =
+    let eff =
       v.basis === 'today' ? ((1 + afterTax / 100) / (1 + v.inflation / 100) - 1) * 100 : afterTax;
+    // A taxable stock account's tax comes off dividends and the final gain: use the rate that doubles
+    // the balance in the time the simulation takes.
+    if (stocksTaxed(v)) {
+      const years = yearsToDouble(v);
+      eff = years === null ? Math.min(eff, 0) : (2 ** (1 / years) - 1) * 100;
+    }
     const pct = (n) => String(Math.round(n * 100) / 100);
     const adjusts = [
-      interestTax(v) > 0 && 'tax',
+      (interestTax(v) > 0 || stocksTaxed(v)) && 'tax',
       v.fee > 0 && 'fees',
       v.basis === 'today' && 'inflation',
     ].filter(Boolean);
