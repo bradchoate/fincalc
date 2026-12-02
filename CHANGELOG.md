@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.143.3] — 2026-12-02
+
+- FINC-252 The "Time to double" tile and the Rule of 72 explainer now include the tax on a Taxable: stocks account, and the doubling time for Taxable: interest now agrees with the balances on the page.
+
 ## [0.143.2] — 2026-12-02
 
 - FINC-253 The Account type label on the compound calculator no longer breaks mid-word ("Accoun / t type") beside its dropdown.
