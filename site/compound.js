@@ -1295,6 +1295,59 @@ export function doublingMilestones(v, r) {
   return out;
 }
 
+// What the starting balance is worth today after the tax a sale or withdrawal would trigger: the
+// base the doubling markers count from. A tax-deferred account loses the tax rate; the rest are
+// worth what was put in (a taxable stock account has no gain yet).
+export function doublingBase(v) {
+  return v.accountType === 'deferred' ? v.start * (1 - (v.taxRate ?? 0) / 100) : v.start;
+}
+
+// The years at which the balance first reaches 2x, 4x, 8x ... base, between year-ends on a log scale
+// (growth is steady, so the straight line between two year-ends on a log axis is the right one).
+// rows are year rows in the dollars shown; year 0 is the base itself. Returns [{ multiple, amount,
+// year }] for each multiple reached within the rows; empty when base is not positive.
+export function doublingPoints(rows, base) {
+  const out = [];
+  if (!(base > 0) || !rows.length) return out;
+  let i = 0;
+  for (let multiple = 2; multiple <= 2 ** 40; multiple *= 2) {
+    const amount = base * multiple;
+    while (i < rows.length && rows[i].balance < amount) i++;
+    if (i >= rows.length) break;
+    // The year-end before the crossing is below the target by construction (year 0 is the base).
+    const prevYear = i ? rows[i - 1].year : 0;
+    const prev = i ? rows[i - 1].balance : base;
+    const t = prev > 0 ? Math.log(amount / prev) / Math.log(rows[i].balance / prev) : 1;
+    out.push({ multiple, amount, year: prevYear + t * (rows[i].year - prevYear) });
+  }
+  return out;
+}
+
+// The doubling markers for the chart and list: { base, points, next, empty } where next is the first
+// doubling past the term ({ multiple, year }), or null when none comes within MAX_YEARS or the
+// stated return never gets there. points is empty and empty is the one line to show instead for a
+// $0 start, a return of nothing or less, or no doubling within the term. r is the result in the dollars shown.
+export function doublingPlan(v, r) {
+  const base = doublingBase(v);
+  const grows = yearsToDouble(v) !== null;
+  const points = grows ? doublingPoints(r.years, base) : [];
+  let next = null;
+  let empty = null;
+  if (!(base > 0)) empty = 'Enter a starting balance to see when it doubles.';
+  else if (!grows)
+    empty = "Your balance doesn't double: the return after tax, fees or inflation is zero or less.";
+  else if (!points.length)
+    empty = `Your starting balance doesn't double within ${monthsText(termMonths(v))}.`;
+  if (!empty) {
+    const longRun = simulateCompound({ ...v, years: MAX_YEARS, months: 0 });
+    const years = (v.basis === 'today' ? inTodaysDollars(longRun, v.inflation) : longRun).years;
+    const later = doublingPoints(years, base);
+    const hit = later[points.length];
+    if (hit) next = { multiple: hit.multiple, year: hit.year };
+  }
+  return { base, points: empty ? [] : points, next, empty };
+}
+
 // The four "why compounding is so powerful" points, built from the live inputs. Each is
 // { id, title, text } in plain English; a point that does not apply to the inputs is left out.
 export function compoundingExplainer(v, r) {

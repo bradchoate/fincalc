@@ -106,6 +106,7 @@ export function compoundChartHtml(
   basis = null,
   target = null,
   yearly = null,
+  doubling = null,
 ) {
   const last = rows[rows.length - 1];
   const xs = [0, ...rows.map((r) => r.year)];
@@ -172,6 +173,55 @@ export function compoundChartHtml(
     return { right: side > 0, text: avail >= fits(full) ? full : short };
   };
   // A second label this close to the first would collide with it, so it drops one row.
+  // Label boxes already on the chart, so the doubling labels can keep clear of them.
+  const taken = [];
+  const textBox = (x, y, anchor, text, size = 14) => {
+    const w = text.length * (size * 0.66) + 4;
+    const x0 = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x;
+    return { x0, x1: x0 + w, y0: y - size, y1: y + 4 };
+  };
+  const lineBox = (x) => ({ x0: x - 2, x1: x + 2, y0: PAD.t, y1: sy(0) });
+  const disc = (x, y, r) => ({ x0: x - r, x1: x + r, y0: y - r, y1: y + r });
+  // True when a drawn line (balance or what you put in) passes through the box.
+  const onLine = (b, vals) =>
+    vals.some((v, i) => {
+      if (i === 0) return false;
+      const ax = sx(xs[i - 1]);
+      const ay = sy(vals[i - 1]);
+      const bx = sx(xs[i]);
+      const by = sy(v);
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 2));
+      for (let k = 0; k <= n; k++) {
+        const x = ax + ((bx - ax) * k) / n;
+        const y = ay + ((by - ay) * k) / n;
+        if (x >= b.x0 - 2 && x <= b.x1 + 2 && y >= b.y0 - 2 && y <= b.y1 + 2) return true;
+      }
+      return false;
+    });
+  const hits = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  taken.push(
+    textBox(sx(last.year) - 10, intY, 'end', 'Interest earned'),
+    textBox(sx(last.year) - 10, sy(put[put.length - 1]) - 8, 'end', 'What you put in'),
+  );
+  if (band)
+    taken.push(
+      textBox(
+        sx(last.year) - 4,
+        sy(highBal[highBal.length - 1]) - 6,
+        'end',
+        fmt(band.high[band.high.length - 1].balance),
+        13,
+      ),
+      textBox(
+        sx(last.year) - 4,
+        sy(lowBal[lowBal.length - 1]) + 18,
+        'end',
+        fmt(band.low[band.low.length - 1].balance),
+        13,
+      ),
+    );
+  if (target !== null)
+    taken.push(textBox(PAD.l + 8, sy(target) - 7, 'start', `Goal ${fmt(target)}`));
   const stacked = yearly !== null && cross !== null && Math.abs(sx(cross) - sx(yearly)) < 150;
   if (yearly !== null) {
     const row = rows.find((x) => x.year === yearly);
@@ -184,11 +234,14 @@ export function compoundChartHtml(
       -1,
     );
     svg += `<line x1="${f(cx)}" x2="${f(cx)}" y1="${PAD.t}" y2="${f(sy(0))}" class="marker cc-year-line"/>`;
+    taken.push(lineBox(cx));
     svg += `<circle cx="${f(cx)}" cy="${f(cy)}" r="6" class="cc-year-dot"/>`;
     svg += `<text x="${f(cx + (right ? 10 : -10))}" y="${PAD.t + 12}" text-anchor="${right ? 'start' : 'end'}" font-size="14" font-weight="600" class="cc-year-label">${text}</text>`;
+    taken.push(textBox(cx + (right ? 10 : -10), PAD.t + 12, right ? 'start' : 'end', text));
   }
   if (cross !== null) {
     const cx = sx(cross);
+    taken.push(lineBox(cx));
     svg += `<line x1="${f(cx)}" x2="${f(cx)}" y1="${PAD.t}" y2="${f(sy(0))}" class="marker cc-cross"/>`;
     // With only one crossover the numbered milestone names it; beside the yearly one it keeps its label.
     if (yearly !== null) {
@@ -200,6 +253,14 @@ export function compoundChartHtml(
       );
       svg += `<circle cx="${f(cx)}" cy="${f(sy(rows.find((x) => x.year === cross).totalContributed))}" r="6" class="cc-cross-dot"/>`;
       svg += `<text x="${f(cx + (right ? 10 : -10))}" y="${PAD.t + (stacked ? 30 : 12)}" text-anchor="${right ? 'start' : 'end'}" font-size="14" font-weight="600" class="cc-cross-label">${text}</text>`;
+      taken.push(
+        textBox(
+          cx + (right ? 10 : -10),
+          PAD.t + (stacked ? 30 : 12),
+          right ? 'start' : 'end',
+          text,
+        ),
+      );
     }
   }
   const stop = stopYear(rows);
@@ -211,9 +272,13 @@ export function compoundChartHtml(
     const right = leftRoom < full.length * 8 + 10 && rightRoom > leftRoom;
     const text =
       (right ? rightRoom : leftRoom) >= full.length * 8 + 10 ? full : `Stop: year ${stop}`;
+    taken.push(lineBox(sxp));
     svg += `<line x1="${f(sxp)}" x2="${f(sxp)}" y1="${PAD.t}" y2="${f(sy(0))}" class="marker cc-stop"/>`;
     svg += `<circle cx="${f(sxp)}" cy="${f(sy(rows.find((x) => x.year === stop).totalContributed))}" r="6" class="cc-stop-dot"/>`;
     svg += `<text x="${f(sxp + (right ? 10 : -10))}" y="${PAD.t + (stacked ? 48 : 30)}" text-anchor="${right ? 'start' : 'end'}" font-size="14" font-weight="600" class="cc-stop-label">${text}</text>`;
+    taken.push(
+      textBox(sxp + (right ? 10 : -10), PAD.t + (stacked ? 48 : 30), right ? 'start' : 'end', text),
+    );
   }
   // One numbered dot and list entry per milestone year; two milestones in a year share both.
   const groups = [];
@@ -221,6 +286,39 @@ export function compoundChartHtml(
     const g = groups.find((x) => x.year === m.year);
     if (g) g.texts.push(m.text);
     else groups.push({ year: m.year, texts: [m.text] });
+  }
+  // Doubling markers on the balance line. Labels go from the largest multiple down; one that would
+  // hit another label or leave the plot is dropped and its dot kept. Narrow screens hide them all.
+  const dots = doubling ? doubling.points : [];
+  for (const g of groups) {
+    const row = rows.find((x) => x.year === g.year);
+    taken.push(disc(sx(g.year), sy(Math.max(row.balance, row.totalContributed)), 12));
+  }
+  for (const d of dots) taken.push(disc(sx(d.year), sy(d.amount), 7));
+  for (const d of [...dots].reverse()) {
+    const cx = sx(d.year);
+    const cy = sy(d.amount);
+    const text = `${d.multiple}\u00d7 \u00b7 ${d.year.toFixed(1)} yrs`;
+    const spots = [
+      ['start', cx + 9, cy - 9],
+      ['end', cx - 9, cy - 9],
+      ['start', cx + 9, cy + 20],
+      ['end', cx - 9, cy + 20],
+    ];
+    const spot = spots
+      .map(([anchor, x, y]) => ({ anchor, x, y, box: textBox(x, y, anchor, text, 13) }))
+      .find(
+        (c) =>
+          c.box.x0 >= PAD.l &&
+          c.box.x1 <= W - PAD.r &&
+          c.box.y0 >= PAD.t &&
+          c.box.y1 <= sy(0) &&
+          !taken.some((t) => hits(t, c.box)) &&
+          !onLine(c.box, bal) &&
+          !onLine(c.box, put),
+      );
+    if (spot) taken.push(spot.box);
+    svg += `<g class="cc-dbl" data-multiple="${d.multiple}" aria-hidden="true"><circle class="cc-dbl-dot" cx="${f(cx)}" cy="${f(cy)}" r="6"/>${spot ? `<text class="cc-dbl-label" x="${f(spot.x)}" y="${f(spot.y)}" text-anchor="${spot.anchor}" font-size="13" font-weight="600">${text}</text>` : ''}</g>`;
   }
   groups.forEach((g, i) => {
     const row = rows.find((x) => x.year === g.year);
@@ -251,12 +349,36 @@ export function compoundChartHtml(
     target === null
       ? ''
       : ` A dashed line marks your goal of ${fmt(target)}, which the balance ${last.balance >= target ? 'reaches' : 'does not reach'} by year ${yearLabel(last.year)}.`;
-  const description = `Stacked area chart over ${monthsText(Math.round(last.year * 12))}. What you put in grows to ${fmt(last.totalContributed)} and the interest earned on top of it reaches ${fmt(last.totalInterest)}, for a balance of ${fmt(last.balance)} in year ${yearLabel(last.year)}. ${crossText}${stopText}${bandText}${targetText} The full values for every year are in the table below.`;
+  const doublingText = dots.length
+    ? ` Your balance reaches ${dots.map((d) => `${d.multiple} times your starting balance at ${d.year.toFixed(1)} years`).join(', ')}, marked on the line.`
+    : '';
+  const description = `Stacked area chart over ${monthsText(Math.round(last.year * 12))}. What you put in grows to ${fmt(last.totalContributed)} and the interest earned on top of it reaches ${fmt(last.totalInterest)}, for a balance of ${fmt(last.balance)} in year ${yearLabel(last.year)}. ${crossText}${stopText}${bandText}${targetText}${doublingText} The full values for every year are in the table below.`;
   const play = `<div class="cc-play no-print"><button type="button" class="ghost cc-play-btn">Play</button><button type="button" class="ghost cc-skip-btn" disabled>Skip to end</button><span class="cc-readout" aria-hidden="true"></span></div>`;
   const msList = groups.length
     ? `<ol class="cc-ms-list">${groups.map((g) => `<li data-year="${g.year}"><strong>Year ${yearLabel(g.year)}:</strong> ${escape(g.texts.join('; '))}</li>`).join('')}</ol>`
     : '';
-  return `<figure class="m-chart cc-figure">${chartKeyHtml(band, basis)}${play}<div class="cc-wrap" tabindex="0" data-points="${escape(JSON.stringify(xy))}" aria-describedby="compound-chart-desc">${svg}<div class="cc-tip" hidden></div><p class="cc-pop" hidden></p></div>${msList}<p class="visually-hidden" id="compound-chart-desc">${escape(description)}</p></figure>`;
+  return `<figure class="m-chart cc-figure">${chartKeyHtml(band, basis)}${play}<div class="cc-wrap" id="compound-chart" tabindex="0" data-points="${escape(JSON.stringify(xy))}" aria-describedby="compound-chart-desc">${svg}<div class="cc-tip" hidden></div><p class="cc-pop" hidden></p></div>${msList}${doubling ? doublingListHtml(doubling, fmt) : ''}<p class="visually-hidden" id="compound-chart-desc">${escape(description)}</p></figure>`;
+}
+
+// The list under the chart: one row per doubling with the dollars it added (each is twice the one
+// before) and the new total, the last six when there are more, and the next one past the term.
+// doubling is the result of doublingPlan; with nothing to mark it is the plan's one-line reason.
+export function doublingListHtml(d, fmt) {
+  if (!d.points.length) return d.empty ? `<p class="cc-dbl-empty">${escape(d.empty)}</p>` : '';
+  const shown = d.points.slice(-6);
+  const earlier = d.points.length - shown.length;
+  const add = (p) => p.amount / 2;
+  const widest = add(shown[shown.length - 1]);
+  const rows = shown
+    .map(
+      (p) =>
+        `<li><span class="cc-dbl-name"><strong>${p.multiple}\u00d7</strong> at ${p.year.toFixed(1)} years</span><span class="cc-dbl-bar" style="width:${Math.max(4, (add(p) / widest) * 100).toFixed(1)}%"></span><span class="cc-dbl-amt">+${escape(fmt(add(p)))} to ${escape(fmt(p.amount))}</span></li>`,
+    )
+    .join('');
+  const next = d.next
+    ? `<p class="cc-dbl-next">Next: ${d.next.multiple}\u00d7 at ${d.next.year.toFixed(1)} years, past your term.</p>`
+    : '';
+  return `<div class="cc-dbl-list"><h3>Each doubling adds twice the dollars of the one before</h3>${earlier > 0 ? `<p class="cc-dbl-earlier">Plus ${earlier} earlier doubling${earlier === 1 ? '' : 's'}</p>` : ''}<ul>${rows}</ul>${next}</div>`;
 }
 
 // Two horizontal bars for the start-early comparison: each end balance, with the part that was

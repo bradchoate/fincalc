@@ -2434,3 +2434,49 @@ input[type='range'].out-of-range {
   height: auto;
   border-radius: 0.4rem;
 }
+
+.cc-dbl-dot {
+  fill: var(--bg);
+  stroke: var(--series-3);
+  stroke-width: 3;
+}
+.cc-dbl-label {
+  fill: currentColor;
+}
+@media (max-width: 30rem) {
+  .cc-dbl-label {
+    display: none;
+  }
+}
+.cc-dbl-list {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+}
+.cc-dbl-list h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+.cc-dbl-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cc-dbl-list li {
+  margin: 0.35rem 0;
+}
+.cc-dbl-name,
+.cc-dbl-amt {
+  display: block;
+}
+.cc-dbl-bar {
+  display: block;
+  height: 0.5rem;
+  margin: 0.15rem 0;
+  border-radius: 0.25rem;
+  background: var(--series-3);
+}
+.cc-dbl-earlier,
+.cc-dbl-next,
+.cc-dbl-empty {
+  margin: 0.4rem 0 0;
+}

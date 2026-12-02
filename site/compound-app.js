@@ -38,6 +38,7 @@ import {
   compoundingExplainer,
   decodeCompound,
   doubleTileText,
+  doublingPlan,
   encodeCompound,
   compareStartingLater,
   effectiveAnnualRate,
@@ -459,6 +460,7 @@ function render() {
   const cross = crossoverYear(r.years);
   const crossoverLines = crossoverNote(v, r);
   const doubleTile = doubleTileText(v);
+  const doubling = doublingPlan(v, r);
   const taking = r.withdrawn > 0;
   const withdrawNote = taking
     ? r.runsOut
@@ -550,7 +552,7 @@ function render() {
     ${feeNote}
     ${goal}
     ${sim ? simNote : rangeNote}
-    <div class="m-panelbox">${compoundChartHtml(r.years, money, sim ? { low: sim.low.years, high: sim.high.years, label: '10th to 90th percentile' } : range && { low: range.low.years, high: range.high.years, lowRate: range.lowRate, highRate: range.highRate }, v.basis, v.target > 0 ? v.target : null, yearlyCrossover(r.years, contributionMonths(v)))}</div>
+    <div class="m-panelbox">${compoundChartHtml(r.years, money, sim ? { low: sim.low.years, high: sim.high.years, label: '10th to 90th percentile' } : range && { low: range.low.years, high: range.high.years, lowRate: range.lowRate, highRate: range.highRate }, v.basis, v.target > 0 ? v.target : null, yearlyCrossover(r.years, contributionMonths(v)), doubling)}</div>
     <div class="m-table-wrap"><table class="m-table m-stack" id="compound-levers"><caption>What moves the needle: change one thing at a time${unit}. The changes cost different amounts, so compare each gain with the extra you put in.</caption>
       <thead><tr><th scope="col">Change</th><th scope="col">Balance after ${monthsText(termMonths(v))}</th><th scope="col">Difference</th><th scope="col">Extra you put in</th></tr></thead>
       <tbody><tr><th scope="row">Your inputs</th><td>${money(levers.base)}</td><td>&mdash;</td><td>&mdash;</td></tr>${leverRows}</tbody></table></div>
@@ -567,8 +569,24 @@ function render() {
       );
   }
   explainerBody.innerHTML = compoundingExplainer(v, r)
-    .map((p) => `<h3>${p.title}</h3><p>${p.text}</p>`)
+    .map((p) => {
+      const marked = p.id === 'rule-of-72' && doubling.points.length;
+      const more = marked
+        ? ' The chart marks when your balance actually reaches 2\u00d7, 4\u00d7 and 8\u00d7 what you started with. Contributions count, so those years can differ from the rule. <a href="#compound-chart" class="cc-see-doublings">See the doublings on the chart</a>.'
+        : '';
+      return `<h3>${p.title}</h3><p>${p.text}${more}</p>`;
+    })
     .join('');
+  for (const a of explainerBody.querySelectorAll('.cc-see-doublings'))
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      const wrap = out.querySelector('#compound-chart');
+      wrap?.scrollIntoView({
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'center',
+      });
+      wrap?.focus({ preventScroll: true });
+    });
   explainer.hidden = false;
   wireChart(out.querySelector('.cc-wrap'), r.years);
   wirePlay(out.querySelector('.cc-figure'), r.years);
