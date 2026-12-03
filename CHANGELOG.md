@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.145.1] — 2026-12-03
+
+- FINC-258 The compound calculator's Reset button now also clears the highlighted example chip, so nothing stays selected after a reset.
+
 ## [0.145.0] — 2026-12-02
 
 - FINC-248 The compound calculator has a "Spin the market" button that draws about 50 simulated return paths on the chart from your Volatility setting, and sums up the median, a bad case and a good case, and how many reached your target.
