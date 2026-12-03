@@ -438,6 +438,7 @@ const presets = document.getElementById('compound-presets');
 const habits = document.getElementById('compound-habits');
 const habitHookEl = document.getElementById('compound-habit-hook');
 const applyPreset = (p) => {
+  cleared = null;
   const next = { ...values(), ...p.values };
   if ('years' in p.values) next.months = 0;
   if ('contributeYears' in p.values) next.contributeMonths = 0;
@@ -464,6 +465,9 @@ for (const [list, host] of [
   }
 }
 const allPresets = [...COMPOUND_PRESETS, ...HABIT_PRESETS];
+// The inputs as Reset left them: the defaults match the Retirement example, but after a Reset no chip shows as picked
+// until an input changes or a chip is clicked.
+let cleared = null;
 
 // The three answers to "what would it take to reach the target?"; empty when no target is set.
 function goalPanel(v, g, unit) {
@@ -622,7 +626,8 @@ function render() {
   let habitOn = null;
   for (const b of [...presets.children, ...habits.children]) {
     const p = allPresets.find((x) => x.id === b.dataset.preset);
-    const on = Object.keys(p.values).every((id) => p.values[id] === v[id]);
+    const on =
+      JSON.stringify(v) !== cleared && Object.keys(p.values).every((id) => p.values[id] === v[id]);
     b.setAttribute('aria-pressed', String(on));
     if (on && HABIT_PRESETS.includes(p)) habitOn = p;
   }
@@ -1088,6 +1093,7 @@ resetFine.addEventListener('click', () => {
 });
 document.getElementById('compound-reset').addEventListener('click', () => {
   writeValues(compoundDefaults());
+  cleared = JSON.stringify(values());
   render();
   persist();
   say('Reset to defaults.');

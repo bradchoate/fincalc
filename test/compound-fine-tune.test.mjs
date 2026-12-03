@@ -76,3 +76,21 @@ test('a changed fine-tune setting opens the drawer, counts per group, and Reset 
   );
   assert.equal(run.status, 0, run.stderr);
 });
+
+test('Reset clears every example chip, even the one that matches the defaults, until something changes', () => {
+  const run = check(`
+    import assert from 'node:assert/strict';
+    const chips = () => [...document.querySelectorAll('#compound-presets button, #compound-habits button')];
+    const pressed = () => chips().filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.preset);
+    assert.deepEqual(pressed(), ['retirement']);
+    document.getElementById('compound-reset').click();
+    assert.deepEqual(pressed(), []);
+    chips().find((b) => b.dataset.preset === 'retirement').click();
+    assert.deepEqual(pressed(), ['retirement']);
+    chips().find((b) => b.dataset.preset === 'hundred').click();
+    assert.deepEqual(pressed(), ['hundred']);
+    document.getElementById('compound-reset').click();
+    assert.deepEqual(pressed(), []);
+  `);
+  assert.equal(run.status, 0, run.stderr);
+});
