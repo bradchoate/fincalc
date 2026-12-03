@@ -401,37 +401,47 @@ export function sliderPos(f, n) {
   return Math.round(t ** (1 / curve) * SLIDER_STEPS);
 }
 
-// A preset sets only the inputs it names (its label spells them out; "$X/month" also sets the contribution
+// A preset sets only the inputs it names (its `label` spells them out for screen readers, `name` and `detail` are the two lines on its chip; "$X/month" also sets the contribution
 // frequency to monthly) and leaves the rest as the user had them.
 export const COMPOUND_PRESETS = [
   {
     id: 'retirement',
+    name: 'Retirement saver',
+    detail: '$500/mo · 7% · 30 yrs',
     label: 'Retirement saver: $500/month, 7%, 30 years',
     values: { monthly: 500, contribFrequency: 'monthly', rate: 7, years: 30 },
   },
   {
     id: 'first100k',
+    name: 'First $100K',
+    detail: '$250/mo · 7% · 15 yrs',
     label: 'First $100K: $250/month, 7%, 15 years',
     values: { monthly: 250, contribFrequency: 'monthly', rate: 7, years: 15 },
   },
   {
     id: 'college',
+    name: 'College fund',
+    detail: '$300/mo · 6% · 18 yrs',
     label: 'College fund: $300/month, 6%, 18 years',
     values: { monthly: 300, contribFrequency: 'monthly', rate: 6, years: 18 },
   },
   {
     id: 'stopearly',
-    label: 'Contribute, then let it grow: $500/month, 7%, contribute 20 years, 30 years',
+    name: 'Save, then let it grow',
+    detail: '$500/mo · 7% · save 20 of 30 yrs',
+    label: 'Save, then let it grow: $500/month, 7%, contribute 20 years, 30 years',
     values: { monthly: 500, contribFrequency: 'monthly', rate: 7, contributeYears: 20, years: 30 },
   },
 ];
 
 // Small-habit presets: a relatable amount from zero, 7% for 30 years. Daily is not a contribution
 // frequency, so "$5 a day" is saved as $35 a week. `habit` is the phrase the one-line hook opens with.
-const habit = (id, habitText, label, monthly, contribFrequency) => ({
+const habit = (id, habitText, name, detail, monthly, contribFrequency) => ({
   id,
   habit: habitText,
-  label,
+  name,
+  detail,
+  label: detail ? `${name} (${detail})` : name,
   values: {
     start: 0,
     monthly,
@@ -445,9 +455,9 @@ const habit = (id, habitText, label, monthly, contribFrequency) => ({
   },
 });
 export const HABIT_PRESETS = [
-  habit('coffee', '$5 a day', '$5 a day (a coffee)', 35, 'weekly'),
-  habit('streaming', '$15 a month', '$15 a month (a streaming plan)', 15, 'monthly'),
-  habit('hundred', '$100 a month', '$100 a month', 100, 'monthly'),
+  habit('coffee', '$5 a day', '$5 a day', 'a coffee', 35, 'weekly'),
+  habit('streaming', '$15 a month', '$15 a month', 'a streaming plan', 15, 'monthly'),
+  habit('hundred', '$100 a month', '$100 a month', '', 100, 'monthly'),
 ];
 
 // "$5 a day for 30 years becomes about $X at 7%." where $X is the page's own future value.

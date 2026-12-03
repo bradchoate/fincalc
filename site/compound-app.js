@@ -458,7 +458,17 @@ for (const [list, host] of [
   for (const p of list) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = p.label;
+    b.setAttribute('aria-label', p.label);
+    const name = document.createElement('span');
+    name.className = 'm-preset-name';
+    name.textContent = p.name;
+    b.append(name);
+    if (p.detail) {
+      const detail = document.createElement('span');
+      detail.className = 'm-preset-detail';
+      detail.textContent = p.detail;
+      b.append(detail);
+    }
     b.dataset.preset = p.id;
     b.addEventListener('click', () => applyPreset(p));
     host.append(b);

@@ -1004,6 +1004,68 @@ legend {
   flex-wrap: wrap;
   gap: 0.35rem;
 }
+/* The compound calculator's example and habit chips are two-line cards in an even grid: examples two across, habits
+   three across, and one full-width column on a phone. Mortgage reuses .m-presets, so these are scoped by id. */
+#compound-presets,
+#compound-habits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+#compound-habits {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+#compound-presets button,
+#compound-habits button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.1rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+@media (min-width: 30.0625rem) {
+  /* Three across leaves little room: tighter side padding keeps "$100 a month" on one line. */
+  #compound-habits button {
+    padding-inline: 0.5rem;
+  }
+}
+.m-preset-name {
+  font-weight: 600;
+}
+.m-preset-detail {
+  font-size: 0.8rem;
+  font-weight: 400;
+  opacity: 0.75;
+}
+#compound-presets button[aria-pressed='true'],
+#compound-habits button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--focus) 10%, transparent);
+}
+#compound-presets button[aria-pressed='true'] .m-preset-detail,
+#compound-habits button[aria-pressed='true'] .m-preset-detail {
+  opacity: 1;
+}
+@media (max-width: 30rem) {
+  #compound-presets,
+  #compound-habits {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+  }
+  #compound-presets button,
+  #compound-habits button {
+    min-height: 2.75rem;
+  }
+  #compound-habits button {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+}
 .m-habit-hook {
   margin: 0.5rem 0 0;
   font-weight: 600;
