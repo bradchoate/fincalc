@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.145.4] — 2026-12-03
+
+- FINC-261 The compound calculator's habit chips use tighter side padding so "$100 a month" stays on one line on desktop.
+
 ## [0.145.3] — 2026-12-03
 
 - FINC-260 The compound calculator has a Reset button next to the example chips that unselects the chosen example and resets every input to its default.
