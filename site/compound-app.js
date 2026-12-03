@@ -1091,13 +1091,15 @@ resetFine.addEventListener('click', () => {
   persist();
   say('Fine-tune settings reset to defaults.');
 });
-document.getElementById('compound-reset').addEventListener('click', () => {
+const resetAll = () => {
   writeValues(compoundDefaults());
   cleared = JSON.stringify(values());
   render();
   persist();
   say('Reset to defaults.');
-});
+};
+document.getElementById('compound-reset').addEventListener('click', resetAll);
+document.getElementById('compound-presets-reset').addEventListener('click', resetAll);
 document.getElementById('compound-copy').addEventListener('click', async () => {
   persist();
   try {

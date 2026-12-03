@@ -993,6 +993,12 @@ legend {
 .m-presets-label {
   margin: 0.75rem 0 0.35rem;
 }
+.m-presets-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
 .m-presets {
   display: flex;
   flex-wrap: wrap;

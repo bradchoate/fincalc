@@ -42,7 +42,17 @@
           <form id="compound-inputs" class="m-inputs" onsubmit="return false;">
             <fieldset class="m-group">
               <legend>Your savings</legend>
-              <p class="m-presets-label" id="compound-presets-label">Start from an example</p>
+              <div class="m-presets-head">
+                <p class="m-presets-label" id="compound-presets-label">Start from an example</p>
+                <button
+                  type="button"
+                  id="compound-presets-reset"
+                  class="ghost"
+                  title="Unselect the example and reset every input to its default"
+                >
+                  Reset
+                </button>
+              </div>
               <div
                 class="m-presets"
                 id="compound-presets"

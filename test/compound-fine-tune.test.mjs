@@ -94,3 +94,21 @@ test('Reset clears every example chip, even the one that matches the defaults, u
   `);
   assert.equal(run.status, 0, run.stderr);
 });
+
+test('the Reset button beside the example chips unselects the chip and restores every input', () => {
+  const run = check(`
+    import assert from 'node:assert/strict';
+    const chips = () => [...document.querySelectorAll('#compound-presets button, #compound-habits button')];
+    const pressed = () => chips().filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.preset);
+    const form = document.getElementById('compound-inputs');
+    const snapshot = () => [...form.querySelectorAll('input, select')].map((e) => e.value).join('|');
+    const before = snapshot();
+    chips().find((b) => b.dataset.preset === 'hundred').click();
+    assert.deepEqual(pressed(), ['hundred']);
+    assert.notEqual(snapshot(), before);
+    document.getElementById('compound-presets-reset').click();
+    assert.deepEqual(pressed(), []);
+    assert.equal(snapshot(), before);
+  `);
+  assert.equal(run.status, 0, run.stderr);
+});
