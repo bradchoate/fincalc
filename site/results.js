@@ -11,6 +11,14 @@ const usd = new Intl.NumberFormat('en-US', {
 });
 export const formatMoney = (n) => usd.format(Math.round(n) === 0 ? 0 : n);
 
+// Short amounts for the chart's narrow axis margin, so millions are not cut off.
+const compactMoney = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
 const escape = (s) =>
   String(s).replace(
     /[&<>"]/g,
@@ -578,6 +586,10 @@ function buildAll(values, du = false) {
   };
 
   const sections = [netWorth, cashFlow, income, cashNeeded, pureNetWorth, equalCash];
+  for (const sec of sections) {
+    sec.headroom = 1.08;
+    sec.axisFormat = (n) => compactMoney.format(n);
+  }
   if (values.todaysDollars === 'real') {
     for (const sec of sections) sec.summary += " All amounts are in today's dollars.";
   }

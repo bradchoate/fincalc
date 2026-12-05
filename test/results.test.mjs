@@ -150,7 +150,8 @@ test('every chart axis rescales to the visible data when the horizon shrinks', (
     buildResults({ ...defaultValues(), horizon: h }).sections.map((s) => {
       const svg = lineChartSvg(s);
       const peak = Math.max(...s.series.flatMap((x) => x.points.map((p) => p.y)));
-      return { svg, peak, xs: Math.max(...s.series.flatMap((x) => x.points.map((p) => p.x))) };
+      const top = s.axisFormat(peak * s.headroom);
+      return { svg, peak, top, xs: Math.max(...s.series.flatMap((x) => x.points.map((p) => p.x))) };
     });
   const long = axisLabels(25);
   const short = axisLabels(10);
@@ -158,8 +159,8 @@ test('every chart axis rescales to the visible data when the horizon shrinks', (
     assert.ok(s.peak < long[i].peak);
     assert.notEqual(s.svg, long[i].svg);
     assert.ok(s.svg.includes(`Year ${s.xs}`));
-    assert.ok(s.svg.includes(formatMoney(s.peak)), 'top y-axis label is the 10-year maximum');
-    assert.ok(!s.svg.includes(formatMoney(long[i].peak)), 'old 25-year maximum is gone');
+    assert.ok(s.svg.includes(s.top), 'top y-axis label is the 10-year maximum');
+    assert.ok(!s.svg.includes(long[i].top), 'old 25-year maximum is gone');
   });
 });
 
@@ -556,4 +557,13 @@ test('line-end labels stay at least 14px apart when the lines end close together
     .sort((a, b) => a - b);
   assert.equal(ys.length, 3);
   assert.ok(ys[1] - ys[0] >= 13.9 && ys[2] - ys[1] >= 13.9, ys.join(','));
+});
+
+test('every chart leaves headroom above its top line and shortens axis amounts', () => {
+  const values = { ...defaultValues(), homeValue: 5_000_000 };
+  for (const s of buildResults(values).sections) {
+    assert.ok(s.headroom > 1);
+    assert.match(s.axisFormat(2_500_000), /^\$2\.5M$/);
+    assert.ok(!lineChartSvg(s).includes('$2,'), 'no full-length amounts on the axis');
+  }
 });
