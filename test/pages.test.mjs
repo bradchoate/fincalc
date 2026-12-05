@@ -10,9 +10,19 @@ import { fileURLToPath } from 'node:url';
 const loader = fileURLToPath(new URL('../scripts/load-page.mjs', import.meta.url));
 const site = fileURLToPath(new URL('../site/', import.meta.url));
 
+// Only there to stop a hung page. It is wall-clock time, and a load that takes a second alone
+// takes many times that when the machine is busy, so keep it far above a normal load.
+const HANG_MS = 120_000;
+
 // A process per page: scripts run once per module registry and share globals.
-const load = (page) =>
-  spawnSync(process.execPath, [loader, page], { encoding: 'utf8', timeout: 30_000 });
+const load = (page, timeout = HANG_MS) =>
+  spawnSync(process.execPath, [loader, page], { encoding: 'utf8', timeout });
+
+// A killed load has no exit status and often no output, so say what ended it.
+const explain = ({ signal, error, stderr }) =>
+  signal
+    ? `the page load was killed by ${signal} (${error?.code ?? 'sent from outside'})\n${stderr}`
+    : stderr;
 
 const pages = readdirSync(site).filter((name) => name.endsWith('.html'));
 
@@ -23,16 +33,16 @@ test('there are calculator pages to load', () => {
 for (const name of pages) {
   test(`${name} loads without a script error`, () => {
     const run = load(join(site, name));
-    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.status, 0, explain(run));
   });
 }
 
-function loadFixture(script) {
+function loadFixture(script, timeout) {
   const dir = mkdtempSync(join(tmpdir(), 'fincalc-page-'));
   try {
     writeFileSync(join(dir, 'page.html'), '<script type="module" src="app.js"></script>');
     if (script !== null) writeFileSync(join(dir, 'app.js'), `${script}\nexport {};\n`);
-    return load(join(dir, 'page.html'));
+    return load(join(dir, 'page.html'), timeout);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -40,7 +50,7 @@ function loadFixture(script) {
 
 test('a page whose script runs cleanly passes', () => {
   const run = loadFixture('document.body.append("ready");');
-  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.status, 0, explain(run));
 });
 
 const broken = {
@@ -56,7 +66,13 @@ const broken = {
 for (const [what, script] of Object.entries(broken)) {
   test(`a page whose script ${what} fails`, () => {
     const run = loadFixture(script);
-    assert.equal(run.status, 1, run.stderr);
+    assert.equal(run.status, 1, explain(run));
     assert.match(run.stderr, /page\.html/);
   });
 }
+
+test('a page load that is killed for taking too long says so', () => {
+  const run = loadFixture('setInterval(() => {}, 1000);\nawait new Promise(() => {});', 2000);
+  assert.equal(run.status, null);
+  assert.match(explain(run), /killed by SIGTERM.*ETIMEDOUT/);
+});
