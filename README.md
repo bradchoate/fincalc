@@ -35,6 +35,10 @@ Each card on `site/rent-vs-own.html` is its own module, so branches that add or 
 
 The retirement simulation (`site/retire.js`) replays yearly US stock, bond, cash and inflation returns from `site/data/shiller.json`, built from [Robert Shiller's dataset](https://shillerdata.com). Refresh it once a year, after January's data is published: download `ie_data.xls`, save its "Data" sheet as CSV, and run `node scripts/update-shiller.mjs ie_data.csv`. The script fetches the T-bill series from FRED itself. Years run January to January; before 1934 (no T-bill data) cash is approximated as the 10-year yield less one point.
 
+### Refreshing the mortality tables
+
+The retirement calculator's odds of being alive (`site/mortality.js`) come from `site/data/mortality.json`. "Average American" is the [Social Security period life table](https://www.ssa.gov/oact/STATS/table4c6.html); the other two are [Society of Actuaries tables](https://mort.soa.org): "Healthier than average" is Pri-2012 top quartile (private pension members with the largest benefits) and "Less healthy than average" is the 2015 Valuation Basic Table for smokers at 150% relative risk. All are today's death rates, with no allowance for future improvement. Refresh once a year, after the Social Security Trustees Report: save the Social Security page as HTML from a browser (the site refuses scripted downloads) and run `node scripts/update-mortality.mjs table4c6.html`. The script fetches the Society of Actuaries tables itself.
+
 ### Refreshing the default mortgage rate
 
 The rent vs own page defaults its mortgage rate to the latest Freddie Mac 30-year fixed average, read from `site/data/rates.json` (falling back to a built-in 6.5% if the file cannot be read). Update it weekly, or at least monthly, with `node scripts/update-rate.mjs` (pulls the FRED series `MORTGAGE30US`), commit the change and release as usual.
