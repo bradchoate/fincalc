@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.145.5] — 2026-12-05
+
+- FINC-262 On the compound calculator, choosing the "Save, then let it grow" example no longer also highlights "Retirement saver"; only the more specific example is selected.
+
 ## [0.145.4] — 2026-12-03
 
 - FINC-261 The compound calculator's habit chips use tighter side padding so "$100 a month" stays on one line on desktop.
