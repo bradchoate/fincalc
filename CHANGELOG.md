@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.148.1] — 2026-12-05
+
+- FINC-266 The stock-backed loan vs. selling shares calculator is now listed in the calculator menu, alongside the other calculators.
+
 ## [0.148.0] — 2026-12-05
 
 - FINC-265 The loan vs. selling shares calculator now shows results: the better choice, ending net worth for both paths, a graph and year-by-year table, what would change the answer, and a margin-call risk warning.
