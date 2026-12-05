@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.153.0] — 2026-12-05
+
+- FINC-277 Added a plain-English answer to the retirement calculator, with summary cards, one-tap "What would fix it?" suggestions, a "How this works" section and a disclaimer.
+
 ## [0.152.0] — 2026-12-05
 
 - FINC-276 Added the "Rich, broke or dead?" chart to the retirement calculator: the odds of each outcome by age, a view of every historical starting year, a data table and a PNG download.
