@@ -31,6 +31,10 @@ Each card on `site/rent-vs-own.html` is its own module, so branches that add or 
 4. Add one new `<li>` to the methodology list in `site/rent-vs-own.html`. Do not extend an existing item.
 5. Add `test/rentown-<name>.test.mjs` for the feature. `test/rentown.test.mjs` is only for the core model. `npm test` picks up every `test/*.test.mjs`.
 
+### Refreshing the market history
+
+The retirement simulation (`site/retire.js`) replays yearly US stock, bond, cash and inflation returns from `site/data/shiller.json`, built from [Robert Shiller's dataset](https://shillerdata.com). Refresh it once a year, after January's data is published: download `ie_data.xls`, save its "Data" sheet as CSV, and run `node scripts/update-shiller.mjs ie_data.csv`. The script fetches the T-bill series from FRED itself. Years run January to January; before 1934 (no T-bill data) cash is approximated as the 10-year yield less one point.
+
 ### Refreshing the default mortgage rate
 
 The rent vs own page defaults its mortgage rate to the latest Freddie Mac 30-year fixed average, read from `site/data/rates.json` (falling back to a built-in 6.5% if the file cannot be read). Update it weekly, or at least monthly, with `node scripts/update-rate.mjs` (pulls the FRED series `MORTGAGE30US`), commit the change and release as usual.
