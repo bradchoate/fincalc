@@ -2,8 +2,8 @@
 export { groupAmount, parseAmount } from './mortgage.js';
 
 export const REPAYMENTS = [
-  { value: 'interest-only', label: 'Interest-only (pay the balance at the end)' },
-  { value: 'amortizing', label: 'Amortizing (pay it down over the term)' },
+  { value: 'interest-only', label: 'Interest-only' },
+  { value: 'amortizing', label: 'Amortizing' },
 ];
 
 export const LOAN_FIELDS = [
@@ -71,6 +71,7 @@ export const LOAN_FIELDS = [
   {
     id: 'repayment',
     label: 'Loan repayment',
+    hint: 'Interest-only pays the balance back at the end of the term. Amortizing pays it down over the term.',
     value: REPAYMENTS[0].value,
     type: 'select',
     options: REPAYMENTS,
