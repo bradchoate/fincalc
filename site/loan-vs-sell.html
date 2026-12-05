@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stock-backed loan vs. selling shares</title>
+    <meta name="theme-color" content="#12151c" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="menu.js"></script>
+    <script type="module" src="loan-vs-sell-app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <h1>Stock-backed loan vs. selling shares</h1>
+    </header>
+    <main class="m-page">
+      <p class="m-intro">
+        Need cash and own appreciated stock? Compare borrowing against the shares with selling some
+        of them. Enter your numbers below; every value can be changed.
+      </p>
+      <div class="m-layout">
+        <div class="m-inputs-col">
+          <form id="loan-inputs" class="m-inputs"></form>
+          <p class="no-print m-actions">
+            <button type="button" id="loan-reset" class="ghost">Reset</button>
+          </p>
+          <p id="loan-message" role="status"></p>
+        </div>
+      </div>
+    </main>
+    <p class="disclaimer">
+      <strong>Not financial advice.</strong> This calculator gives estimates based on the inputs you
+      enter. Talk to a qualified professional before borrowing against your investments.
+    </p>
+    <footer class="site-footer">
+      <p class="feedback-line">
+        Found a bug? Wish this calculator did something it doesn't?
+        <a href="https://app.tablation.com/v/6JRkFg" target="_blank" rel="noopener">Tell us</a>
+        &mdash; we turn requests around quickly.
+      </p>
+    </footer>
+  </body>
+</html>
