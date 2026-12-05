@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.147.0] — 2026-12-05
+
+- FINC-264 Added the loan vs. selling shares calculation engine, with a breakeven note that stays correct when an entered value is outside the searched range.
+
 ## [0.146.0] — 2026-12-05
 
 - FINC-263 Added a new page with the inputs form for the stock-backed loan vs. selling shares calculator (cash needed, stock value, cost basis, return, tax rate, loan rate, loan-to-value, time horizon, repayment approach).
