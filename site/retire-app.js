@@ -1,4 +1,4 @@
-// The retirement calculator page: the inputs panel, a first summary of the result and the chart.
+// The retirement calculator page: the inputs panel, the plain-English answer and the chart.
 import { combine } from './mortality.js';
 import { simulate } from './retire.js';
 import { createChart } from './retire-chart.js';
@@ -23,8 +23,11 @@ import {
   toEngine,
   withdrawalRate,
 } from './retire-inputs.js';
+import { suggest, summarize } from './retire-summary.js';
+import { createSummary } from './retire-summary-view.js';
 
 const KEY = 'fincalc.retire.inputs';
+const SUGGEST_AFTER_MS = 200;
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
@@ -54,6 +57,14 @@ const chart = createChart($('retire-chart'), {
   },
 });
 
+const summaryView = createSummary(
+  { result: $('retire-result'), cards: $('retire-cards'), nudges: $('retire-nudges') },
+  (patch) => {
+    state = { ...state, ...patch };
+    changed({ rebuild: true });
+  },
+);
+
 let state = defaults();
 try {
   state = restore(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
@@ -62,7 +73,10 @@ try {
 }
 
 let timer = 0;
+let suggestTimer = 0;
 function changed({ rebuild = false, focus } = {}) {
+  clearTimeout(suggestTimer);
+  summaryView.stale();
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
@@ -394,52 +408,38 @@ function refreshReadouts() {
 }
 
 function showResult() {
-  const out = $('retire-result');
   const issues = problems(state).filter((p) => !p.field.startsWith('row'));
   const engine = toEngine(state);
-  if (!engine) {
+  const fail = (message) => {
     chart.hide();
-    out.replaceChildren(el('p', { textContent: issues[0]?.message ?? 'Check your inputs.' }));
-    return;
-  }
-  if (!data) {
-    chart.hide();
-    out.replaceChildren(
-      el('p', {
-        textContent: 'The market history could not be loaded, so there is no result yet.',
-      }),
-    );
-    return;
-  }
+    summaryView.message(message);
+  };
+  if (!engine) return fail(issues[0]?.message ?? 'Check your inputs.');
+  if (!data) return fail('The market history could not be loaded, so there is no result yet.');
   let r;
   try {
     r = simulate(engine, data, { perCycle: true });
   } catch (e) {
-    chart.hide();
-    out.replaceChildren(el('p', { textContent: e.message }));
-    return;
+    return fail(e.message);
   }
-  out.replaceChildren(
-    el('p', { className: 'retire-big', textContent: `${Math.round(r.successRate * 100)}%` }),
-    el('p', {
-      textContent: `Your money lasted to age ${state.endAge} in ${r.succeeded} of ${r.cycles} historical starting years, spending ${money(state.spending)} a year from ${money(state.balance)}.`,
-    }),
+  const lasted = `Your money lasted to age ${state.endAge} in ${r.succeeded} of ${r.cycles} historical starting years, spending ${money(state.spending)} a year from ${money(state.balance)}.`;
+  if (!mortality)
+    return fail(`${lasted} The life tables could not be loaded, so there is no chart or summary.`);
+  const combined = combine(r, mortality, state);
+  summaryView.show(summarize(state, r, combined, mortality), state, lasted);
+  showChart(engine, r, combined);
+  // Trying every change takes many runs, so wait until the inputs settle.
+  clearTimeout(suggestTimer);
+  suggestTimer = setTimeout(
+    () => summaryView.suggestions(suggest(state, data, mortality)),
+    SUGGEST_AFTER_MS,
   );
-  showChart(engine, r);
 }
 
-function showChart(engine, r) {
-  if (!mortality) {
-    chart.hide();
-    $('retire-result').append(
-      el('p', { textContent: 'The life tables could not be loaded, so there is no chart.' }),
-    );
-    return;
-  }
-  const who = { sex: state.sex, health: state.health };
+function showChart(engine, r, combined) {
   const sex = SEXES.find((s) => s.value === state.sex).label;
   const health = HEALTH.find((h) => h.value === state.health).label.toLowerCase();
-  chart.update(chartModel(r, combine(r, mortality, who), engine), {
+  chart.update(chartModel(r, combined, engine), {
     real: state.real,
     title: `Money lasted in ${Math.round(r.successRate * 100)}% of historical cycles`,
     details: [

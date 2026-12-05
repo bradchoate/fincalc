@@ -1,7 +1,7 @@
 // The retirement page keeps keyboard focus and open hints across rebuilds, and keeps every row's hint current.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -21,6 +21,7 @@ function check(body) {
         `<script type="module" src="${new URL('retire-app.js', site).href}"></script><script type="module" src="check.mjs"></script>`,
       );
     writeFileSync(join(dir, 'page.html'), html);
+    cpSync(new URL('data/', site), join(dir, 'data'), { recursive: true });
     writeFileSync(join(dir, 'check.mjs'), `${body}\nexport {};\n`);
     return spawnSync(process.execPath, [loader, join(dir, 'page.html')], {
       encoding: 'utf8',
@@ -110,6 +111,94 @@ test('the plan-to-age problem shows next to the field', () => {
     end.value = '50';
     end.dispatchEvent(new Event('input', { bubbles: true }));
     assert.match(document.getElementById('retire-endAge-problem').textContent, /after your retirement age/);
+  `);
+  assert.equal(run.status, 0, run.stderr);
+});
+
+const SUMMARY = `${HELPERS}
+  const wait = () => new Promise((done) => setTimeout(done, 450));
+  const $ = (id) => document.getElementById(id);
+  const type = (id, value) => {
+    $(id).value = String(value);
+    $(id).dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const card = (key) => document.querySelector('[data-card="' + key + '"]').textContent;
+  const odds = () => document.querySelector('[data-card="risk"] .retire-card-value').textContent;
+  await wait();
+`;
+
+test('the headline and the four cards follow the inputs', () => {
+  const run = check(`${SUMMARY}
+    assert.equal($$('.retire-card').length, 4);
+    const before = odds();
+    assert.ok($('retire-result').textContent.includes(before));
+    assert.match(card('rate'), /4\\.0%/);
+    assert.match(card('median'), /Median money left at age 8\\d/);
+    assert.match(card('worst'), /Retiring in \\d{4} or \\d{4}/);
+    type('retire-spending', 20000);
+    await wait();
+    assert.match($('retire-result').textContent, /You’re in great shape/);
+    assert.equal($('retire-result').dataset.level, 'good');
+    assert.notEqual(odds(), before);
+    assert.match(card('rate'), /2\\.0%/);
+    type('retire-spending', 90000);
+    await wait();
+    assert.match($('retire-result').textContent, /High risk/);
+  `);
+  assert.equal(run.status, 0, run.stderr);
+});
+
+test('suggestions show only for a risky plan, and tapping one applies it', () => {
+  const run = check(`${SUMMARY}
+    const nudges = () => $$('#retire-nudges button');
+    assert.equal($('retire-nudges').hidden, false);
+    assert.equal(nudges().length, 3);
+    const quoted = nudges()[0].textContent.match(/drops to (<?\\d+%)/)[1];
+    const spending = Number($('retire-spending').value);
+    press(nudges()[0]);
+    assert.ok(Number($('retire-spending').value) < spending);
+    assert.equal(document.activeElement.id, 'retire-result');
+    await wait();
+    assert.equal(odds(), quoted);
+    type('retire-spending', 20000);
+    await wait();
+    assert.equal($('retire-nudges').hidden, true);
+    assert.equal(nudges().length, 0);
+  `);
+  assert.equal(run.status, 0, run.stderr);
+});
+
+test('a suggestion worked out for the old inputs cannot be tapped', () => {
+  const run = check(`${SUMMARY}
+    type('retire-spending', 60000);
+    assert.ok($$('#retire-nudges button').length > 0);
+    assert.ok($$('#retire-nudges button').every((b) => b.disabled));
+    await wait();
+    assert.ok($$('#retire-nudges button').every((b) => !b.disabled));
+  `);
+  assert.equal(run.status, 0, run.stderr);
+});
+
+test('a plan with no result shows no cards or suggestions', () => {
+  const run = check(`${SUMMARY}
+    type('retire-endAge', 50);
+    await wait();
+    assert.equal($('retire-cards').hidden, true);
+    assert.equal($('retire-nudges').hidden, true);
+    type('retire-endAge', 100);
+    await wait();
+    assert.equal($('retire-cards').hidden, false);
+  `);
+  assert.equal(run.status, 0, run.stderr);
+});
+
+test('the page explains how it works and carries the disclaimer', () => {
+  const run = check(`${HELPERS}
+    const how = document.getElementById('retire-how');
+    assert.equal(how.tagName, 'DETAILS');
+    for (const words of [/historical cycles/i, /Monte Carlo/, /mortality/i, /today.s dollars/i])
+      assert.match(how.textContent, words);
+    assert.match(document.querySelector('.disclaimer').textContent, /not financial advice/i);
   `);
   assert.equal(run.status, 0, run.stderr);
 });

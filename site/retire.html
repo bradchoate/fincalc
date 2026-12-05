@@ -23,7 +23,14 @@
         Replays your plan through every starting year of market history since 1871 to see how often
         the money lasts. Change a number and the result updates right away.
       </p>
-      <section id="retire-result" class="retire-result" aria-live="polite"></section>
+      <section id="retire-result" class="retire-result" aria-live="polite" tabindex="-1"></section>
+      <section id="retire-cards" class="retire-cards" aria-label="Summary cards" hidden></section>
+      <section
+        id="retire-nudges"
+        class="retire-nudges"
+        aria-label="What would fix it"
+        hidden
+      ></section>
       <section id="retire-chart" class="retire-chart" hidden></section>
       <form id="retire-inputs" class="m-inputs retire-form" onsubmit="return false;">
         <fieldset class="m-group" id="retire-core">
@@ -48,6 +55,41 @@
           <button type="button" id="retire-reset" class="ghost">Reset</button>
         </p>
       </form>
+      <details class="retire-how" id="retire-how">
+        <summary>How this works</summary>
+        <ul>
+          <li>
+            <strong>Historical cycles.</strong> We replay your retirement as if it had started in
+            each year of US market history since 1871 for which there are enough years left, using
+            what stocks, bonds, cash and inflation really did next.
+          </li>
+          <li>
+            <strong>Why not Monte Carlo?</strong> Monte Carlo makes up random futures. History keeps
+            good and bad years in the order they actually came, including long slumps and bursts of
+            inflation. It can only show what has already happened, and neighbouring starting years
+            share most of their history.
+          </li>
+          <li>
+            <strong>Mortality tables.</strong> Running out at 95 only matters if you are there to
+            see it. We weigh each year by your chance of still being alive, from the life table you
+            pick, so &ldquo;odds you run out of money while alive&rdquo; is usually lower than the
+            share of histories that ran out.
+          </li>
+          <li>
+            <strong>Today&rsquo;s dollars.</strong> Amounts have inflation taken out, so $40,000
+            means what $40,000 buys now.
+          </li>
+          <li>
+            <strong>The headline.</strong> Under 5% risk is great shape, 5% to 15% is cutting it
+            close, and over 15% is high risk. These are our rules of thumb.
+          </li>
+        </ul>
+      </details>
+      <p class="disclaimer">
+        Educational tool, not financial advice. Based on historical US market data
+        (1871&ndash;present); past performance doesn&rsquo;t guarantee future results. Historical
+        frequencies are not true probabilities.
+      </p>
     </main>
   </body>
 </html>
