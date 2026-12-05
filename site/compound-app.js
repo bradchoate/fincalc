@@ -634,10 +634,21 @@ function render() {
   syncUntil();
   const v = values();
   let habitOn = null;
+  const matching =
+    JSON.stringify(v) === cleared
+      ? []
+      : allPresets.filter((p) => Object.keys(p.values).every((id) => p.values[id] === v[id]));
+  // A preset that names only some of another matching preset's inputs is the less specific match, so it stays unselected.
+  const specific = (p) =>
+    !matching.some(
+      (q) =>
+        q !== p &&
+        Object.keys(p.values).every((id) => id in q.values) &&
+        Object.keys(q.values).length > Object.keys(p.values).length,
+    );
   for (const b of [...presets.children, ...habits.children]) {
     const p = allPresets.find((x) => x.id === b.dataset.preset);
-    const on =
-      JSON.stringify(v) !== cleared && Object.keys(p.values).every((id) => p.values[id] === v[id]);
+    const on = matching.includes(p) && specific(p);
     b.setAttribute('aria-pressed', String(on));
     if (on && HABIT_PRESETS.includes(p)) habitOn = p;
   }
