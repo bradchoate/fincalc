@@ -1,5 +1,8 @@
-// The retirement calculator page: the inputs panel and a first summary of the result.
+// The retirement calculator page: the inputs panel, a first summary of the result and the chart.
+import { combine } from './mortality.js';
 import { simulate } from './retire.js';
+import { createChart } from './retire-chart.js';
+import { chartModel, money as short } from './retire-chart-data.js';
 import {
   ADVANCED,
   CORE,
@@ -30,13 +33,26 @@ const el = (tag, props = {}, ...kids) => {
 };
 const money = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
 
-let data = null;
-try {
-  const res = await fetch('data/shiller.json');
-  if (res.ok) data = await res.json();
-} catch {
-  /* offline: inputs still work, the result says so */
+async function load(url) {
+  try {
+    const res = await fetch(url);
+    if (res.ok) return await res.json();
+  } catch {
+    /* offline: inputs still work, the result says so */
+  }
+  return null;
 }
+const [data, mortality] = await Promise.all([
+  load('data/shiller.json'),
+  load('data/mortality.json'),
+]);
+
+const chart = createChart($('retire-chart'), {
+  onDollars(real) {
+    state.real = real;
+    changed({ rebuild: true });
+  },
+});
 
 let state = defaults();
 try {
@@ -233,7 +249,7 @@ function rateReadout() {
 
 const HINTS = {
   mix: 'How your savings are split between stocks, bonds and cash. More stocks have grown faster in the past but swing more.',
-  sex: 'Used only for life-expectancy odds, which are not shown yet. Women live longer on average.',
+  sex: 'Used only for the life-expectancy odds in the chart. Women live longer on average.',
   health:
     'Picks which life-expectancy table to use: average, or shifted for better or poorer health.',
   real: "Today's dollars take inflation out, so amounts mean what they would buy now. Nominal dollars are the raw future amounts.",
@@ -382,10 +398,12 @@ function showResult() {
   const issues = problems(state).filter((p) => !p.field.startsWith('row'));
   const engine = toEngine(state);
   if (!engine) {
+    chart.hide();
     out.replaceChildren(el('p', { textContent: issues[0]?.message ?? 'Check your inputs.' }));
     return;
   }
   if (!data) {
+    chart.hide();
     out.replaceChildren(
       el('p', {
         textContent: 'The market history could not be loaded, so there is no result yet.',
@@ -395,8 +413,9 @@ function showResult() {
   }
   let r;
   try {
-    r = simulate(engine, data);
+    r = simulate(engine, data, { perCycle: true });
   } catch (e) {
+    chart.hide();
     out.replaceChildren(el('p', { textContent: e.message }));
     return;
   }
@@ -406,6 +425,37 @@ function showResult() {
       textContent: `Your money lasted to age ${state.endAge} in ${r.succeeded} of ${r.cycles} historical starting years, spending ${money(state.spending)} a year from ${money(state.balance)}.`,
     }),
   );
+  showChart(engine, r);
+}
+
+function showChart(engine, r) {
+  if (!mortality) {
+    chart.hide();
+    $('retire-result').append(
+      el('p', { textContent: 'The life tables could not be loaded, so there is no chart.' }),
+    );
+    return;
+  }
+  const who = { sex: state.sex, health: state.health };
+  const sex = SEXES.find((s) => s.value === state.sex).label;
+  const health = HEALTH.find((h) => h.value === state.health).label.toLowerCase();
+  chart.update(chartModel(r, combine(r, mortality, who), engine), {
+    real: state.real,
+    title: `Money lasted in ${Math.round(r.successRate * 100)}% of historical cycles`,
+    details: [
+      `Savings ${short(state.balance)}`,
+      `spending ${short(state.spending)} a year`,
+      `age ${state.retireAge} to ${state.endAge}`,
+      `${state.stocks}/${state.bonds}/${state.cash} stocks/bonds/cash`,
+      `tax ${state.taxRate}%`,
+      `fees ${state.fee}%`,
+      ...(state.flexCut > 0
+        ? [`cuts ${state.flexCut}% below ${state.flexThreshold}% of savings`]
+        : []),
+      ...(engine.extras.length ? [`${engine.extras.length} income/expense items`] : []),
+      `${sex.toLowerCase()}, ${health} life table`,
+    ].join(' · '),
+  });
 }
 
 $('retire-add-income').dataset.fk = 'add-income';

@@ -80,6 +80,7 @@
   padding: 0.25rem 0.9rem;
 }
 .retire-chips button[aria-pressed='true'],
+.retire-chips button[aria-selected='true'],
 .retire-segment button[aria-pressed='true'] {
   font-weight: 700;
   outline: 2px solid var(--focus, #2a6df4);
@@ -171,4 +172,78 @@
   .retire-row {
     grid-template-columns: repeat(4, 1fr);
   }
+}
+
+/* The outcome chart. Its colours are drawn into the SVG by retire-chart.js. */
+.retire-chart {
+  margin: 0 0 1.5rem;
+}
+.retire-chart h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.5rem;
+}
+.retire-chart .retire-chips {
+  margin: 0 0 0.5rem;
+}
+.retire-chart .retire-chips button {
+  border-radius: 999px;
+}
+.retire-plot {
+  position: relative;
+  /* A sideways drag reads the chart; an up or down one still scrolls the page. */
+  touch-action: pan-y;
+  user-select: none;
+}
+.retire-canvas {
+  min-height: 280px;
+}
+.retire-canvas svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.retire-cross {
+  position: absolute;
+  width: 1px;
+  background: var(--text);
+  pointer-events: none;
+}
+.retire-tip {
+  position: absolute;
+  top: 0.5rem;
+  max-width: min(16rem, 60%);
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--tip-border);
+  border-radius: 0.4rem;
+  background: var(--tip-bg);
+  color: var(--tip-text);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.retire-chart summary {
+  /* Padding, not flex, keeps the disclosure triangle. */
+  padding: 0.625rem 0;
+  cursor: pointer;
+}
+.retire-table {
+  max-height: 20rem;
+  overflow: auto;
+}
+.retire-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.retire-table th,
+.retire-table td {
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+  white-space: nowrap;
+}
+.retire-table caption {
+  text-align: left;
+  padding: 0.25rem 0;
 }
