@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Retirement calculator</title>
+    <meta name="theme-color" content="#12151c" media="(prefers-color-scheme: dark)" />
+    <meta
+      name="description"
+      content="Test your retirement plan against every year of market history since 1871."
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="retire.css" />
+    <script type="module" src="menu.js"></script>
+    <script type="module" src="retire-app.js"></script>
+  </head>
+  <body class="vg">
+    <header class="site-header">
+      <h1>Retirement calculator</h1>
+    </header>
+    <main class="m-page">
+      <p class="m-intro">
+        Replays your plan through every starting year of market history since 1871 to see how often
+        the money lasts. Change a number and the result updates right away.
+      </p>
+      <section id="retire-result" class="retire-result" aria-live="polite"></section>
+      <form id="retire-inputs" class="m-inputs retire-form" onsubmit="return false;">
+        <fieldset class="m-group" id="retire-core">
+          <legend>Your plan</legend>
+        </fieldset>
+        <details class="retire-advanced" id="retire-advanced">
+          <summary>Fine-tune your plan</summary>
+          <div id="retire-advanced-body"></div>
+        </details>
+        <fieldset class="m-group" id="retire-extras">
+          <legend>Income &amp; expenses</legend>
+          <p class="field-note">
+            Add anything that changes your yearly need, like Social Security or a big expense.
+          </p>
+          <div id="retire-rows"></div>
+          <p class="m-actions">
+            <button type="button" id="retire-add-income" class="ghost">+ Add income</button>
+            <button type="button" id="retire-add-expense" class="ghost">+ Add expense</button>
+          </p>
+        </fieldset>
+        <p class="m-actions">
+          <button type="button" id="retire-reset" class="ghost">Reset</button>
+        </p>
+      </form>
+    </main>
+  </body>
+</html>

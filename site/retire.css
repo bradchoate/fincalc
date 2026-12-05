@@ -1,0 +1,174 @@
+/* Retirement calculator inputs. Phone first: everything stacks in one column and every control is at least 44px tall. */
+.retire-form .retire-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin: 0 0 1rem;
+}
+.retire-field > label,
+.retire-field > .retire-label {
+  font-weight: 600;
+}
+.retire-field input[type='number'],
+.retire-field select,
+.retire-row input[type='number'],
+.retire-row input[type='text'],
+.retire-row select {
+  min-height: 2.75rem;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+.retire-field input[type='number'] {
+  width: 8rem;
+  text-align: right;
+}
+.retire-field input[type='range'] {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 2.75rem;
+}
+.retire-info {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin-left: 0.25rem;
+}
+.retire-hint,
+.retire-problem {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.9rem;
+}
+.retire-problem {
+  color: var(--warn);
+}
+.retire-rate {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 600;
+}
+.retire-form {
+  --tone-good: #1e7040;
+  --tone-warn: #8a5a00;
+  --tone-bad: #b32d1f;
+}
+@media (prefers-color-scheme: dark) {
+  .retire-form {
+    --tone-good: #5ccf86;
+    --tone-warn: #f0b04a;
+    --tone-bad: #ff8a95;
+  }
+}
+.retire-rate[data-tone='good'] {
+  color: var(--tone-good);
+}
+.retire-rate[data-tone='warn'] {
+  color: var(--tone-warn);
+}
+.retire-rate[data-tone='bad'] {
+  color: var(--tone-bad);
+}
+.retire-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  grid-column: 1 / -1;
+}
+.retire-chips button,
+.retire-segment button {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.9rem;
+}
+.retire-chips button[aria-pressed='true'],
+.retire-segment button[aria-pressed='true'] {
+  font-weight: 700;
+  outline: 2px solid var(--focus, #2a6df4);
+}
+.retire-segment {
+  display: flex;
+  gap: 0.35rem;
+}
+.retire-advanced {
+  margin: 0 0 1rem;
+}
+.retire-advanced > summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+.retire-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 0.75rem;
+  margin: 0 0 0.75rem;
+  border: 1px solid var(--border, #8884);
+  border-radius: 0.5rem;
+}
+.retire-row > .retire-row-wide {
+  grid-column: 1 / -1;
+}
+.retire-cell {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+.retire-cell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+.retire-cell-head label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+}
+.retire-cell input[type='number'],
+.retire-cell input[type='text'] {
+  width: 100%;
+  min-width: 0;
+}
+.retire-cell input[type='checkbox'] {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.retire-row > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.retire-slider {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.2rem;
+}
+.retire-slider input {
+  width: 100%;
+  min-height: 2.75rem;
+}
+#retire-mix-readout {
+  grid-column: 1 / -1;
+}
+.retire-row .retire-chips {
+  grid-column: 1 / -1;
+}
+.retire-result {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border, #8884);
+  border-radius: 0.5rem;
+}
+.retire-result .retire-big {
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 0;
+}
+@media (min-width: 40rem) {
+  .retire-row {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
