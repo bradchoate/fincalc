@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.150.0] — 2026-12-05
+
+- FINC-274 Added mortality tables and life-expectancy odds for the retirement calculator: for each year, the chance of having passed away, being alive but out of money, or alive with money (not yet shown on a page).
+
 ## [0.149.0] — 2026-12-05
 
 - FINC-273 Added the historical-returns simulation engine for the retirement calculator, with Shiller market data back to 1871 and a yearly refresh script.
