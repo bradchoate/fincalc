@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.148.3] — 2026-12-05
+
+- FINC-269 The loan repayment dropdown on the loan vs. selling shares page no longer cuts off its selected option; the explanation is now a hint.
+
 ## [0.148.2] — 2026-12-05
 
 - FINC-268 The keep-your-home-or-sell charts no longer cut off the top line's label or the first characters of very large amounts on the vertical axis.
