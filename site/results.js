@@ -619,7 +619,8 @@ function chartScale(section) {
   const xMin = Math.min(...xs);
   const xMax = Math.max(...xs);
   const yMin = Math.min(0, ...pts.map((p) => p.y));
-  const yMax = Math.max(0, ...pts.map((p) => p.y)) || 1;
+  // A section's headroom leaves space above the highest line for its label.
+  const yMax = (Math.max(0, ...pts.map((p) => p.y)) || 1) * (section.headroom ?? 1);
   return {
     xMin,
     xMax,
@@ -643,7 +644,7 @@ export function lineChartSvg(section) {
   for (let i = 0; i <= 4; i++) {
     const y = yMin + ((yMax - yMin) * i) / 4;
     out += `<line x1="${PAD.l}" x2="${W - PAD.r}" y1="${f(sy(y))}" y2="${f(sy(y))}" class="grid"/>`;
-    out += `<text x="${PAD.l - 6}" y="${f(sy(y) + 4)}" text-anchor="end" font-size="12">${escape(formatMoney(y))}</text>`;
+    out += `<text x="${PAD.l - 6}" y="${f(sy(y) + 4)}" text-anchor="end" font-size="12">${escape((section.axisFormat ?? formatMoney)(y))}</text>`;
   }
   out += `<text x="${PAD.l}" y="${PLOT_H - 8}" font-size="12">Year ${xMin}</text>`;
   out += `<text x="${W - PAD.r}" y="${PLOT_H - 8}" text-anchor="end" font-size="12">Year ${xMax}</text>`;

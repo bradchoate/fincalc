@@ -1,4 +1,5 @@
-// Page script for the stock-backed loan vs. selling shares calculator: the inputs form.
+// Page script for the stock-backed loan vs. selling shares calculator: inputs form and results.
+import { attachHover } from './chart-hover.js';
 import { groupWhileTyping } from './grouping.js';
 import {
   LOAN_FIELDS,
@@ -8,6 +9,7 @@ import {
   loanProblem,
   parseAmount,
 } from './loan-vs-sell.js';
+import { loanResults, loanResultsHtml } from './loan-vs-sell-results.js';
 
 const usd = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -17,6 +19,7 @@ const usd = new Intl.NumberFormat('en-US', {
 
 const form = document.getElementById('loan-inputs');
 const message = document.getElementById('loan-message');
+const output = document.getElementById('loan-results');
 const inputs = {};
 const errors = {};
 
@@ -80,6 +83,7 @@ for (const f of LOAN_FIELDS) {
     });
   }
   input.addEventListener('input', check);
+  if (f.type === 'select') input.addEventListener('change', check);
   inputs[f.id] = input;
   errors[f.id] = error;
   form.append(label);
@@ -104,6 +108,17 @@ function check() {
     inputs[f.id].setAttribute('aria-invalid', String(Boolean(bad[f.id])));
   }
   message.textContent = loanProblem(v) ?? '';
+  show(v);
+}
+
+// Redraws the results, keeping the table open if the visitor opened it.
+function show(v) {
+  const open = output.querySelector('.loan-table')?.open ?? false;
+  const results = loanResults(v);
+  output.innerHTML = loanResultsHtml(results);
+  if (!results.section) return;
+  output.querySelector('.loan-table').open = open;
+  attachHover(output.querySelector('.chart-wrap'), results.section);
 }
 
 function fill(values) {

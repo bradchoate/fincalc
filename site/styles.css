@@ -2625,3 +2625,21 @@ input[type='range'].out-of-range {
   padding: 0.2rem 0.6rem;
   font-size: 0.85rem;
 }
+
+/* Loan vs. selling shares results */
+.loan-risk {
+  margin: 0 0 var(--gap);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--series-2);
+  border-left-width: 4px;
+  border-radius: 4px;
+}
+
+.loan-risk h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.loan-risk p {
+  margin: 0.25rem 0 0;
+}
