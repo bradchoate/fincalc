@@ -112,3 +112,17 @@ test('the share title states the chance of not running out', () => {
   assert.equal(shareTitle(0.001), 'Will my money last? I have a >99% chance.');
   assert.equal(shareTitle(0.999), 'Will my money last? I have a <1% chance.');
 });
+
+test('a non-numeric stocks or cash value in the address is ignored', () => {
+  for (const search of [
+    '?stocks=abc',
+    '?cash=abc',
+    '?v=1&stocks=abc',
+    '?v=1&cash=abc',
+    '?v=1&stocks=',
+  ])
+    assert.deepEqual(readPlan(search, null).state, defaults(), search);
+  // A prefill leaves the stored mix alone, as it does for a bad balance.
+  for (const search of ['?stocks=abc', '?cash=abc'])
+    assert.deepEqual(readPlan(search, full()).state, full(), search);
+});

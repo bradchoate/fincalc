@@ -226,10 +226,8 @@ export function restore(raw) {
   if (SEXES.some((s) => s.value === raw.sex)) v.sex = raw.sex;
   if (HEALTH.some((h) => h.value === raw.health)) v.health = raw.health;
   if (typeof raw.real === 'boolean') v.real = raw.real;
-  const mix = setMix(v, {
-    stocks: Number(raw.stocks ?? v.stocks),
-    cash: Number(raw.cash ?? v.cash),
-  });
+  const share = (id) => clampField({ min: 0, max: 100, default: v[id] }, raw[id] ?? v[id]);
+  const mix = setMix(v, { stocks: share('stocks'), cash: share('cash') });
   Object.assign(v, { stocks: mix.stocks, bonds: mix.bonds, cash: mix.cash });
   if (Array.isArray(raw.extras))
     v.extras = raw.extras.slice(0, MAX_ROWS).map((r) => ({

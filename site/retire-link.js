@@ -5,8 +5,8 @@ import { decodeCompound, encodeCompound } from './compound.js';
 import { ADVANCED, CORE, restore } from './retire-inputs.js';
 
 export const VIEW_DEFAULTS = { view: 'outcomes', hideDead: false, table: false };
-const NUMBERS = [...CORE, ...ADVANCED].map((f) => f.id);
-const FIELDS = [...NUMBERS, 'stocks', 'cash', 'sex', 'health'];
+const NUMBERS = [...CORE, ...ADVANCED].map((f) => f.id).concat('stocks', 'cash');
+const FIELDS = [...NUMBERS, 'sex', 'health'];
 // Marks an address that holds a whole plan, as opposed to one that only prefills a field or two.
 const WHOLE = 'v';
 

@@ -103,3 +103,16 @@ test('restore keeps what is valid and defaults the rest', () => {
   assert.equal(v.extras.length, 2);
   assert.deepEqual(restore('junk'), defaults());
 });
+
+test('a stored mix value that is not a number falls back to the default', () => {
+  const mix = (raw) => {
+    const v = restore(raw);
+    return [v.stocks, v.bonds, v.cash];
+  };
+  for (const bad of ['abc', '', null, NaN, {}]) {
+    assert.deepEqual(mix({ stocks: bad }), [60, 40, 0], `stocks ${String(bad)}`);
+    assert.deepEqual(mix({ cash: bad }), [60, 40, 0], `cash ${String(bad)}`);
+  }
+  assert.deepEqual(mix({ stocks: 'abc', cash: 10 }), [60, 30, 10]);
+  assert.deepEqual(mix({ stocks: 70, cash: 'abc' }), [70, 30, 0]);
+});
