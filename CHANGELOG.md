@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.154.5] — 2026-12-06
+
+- FINC-281 The retirement calculator now opens on a calmer plan ($30,000 yearly spending) instead of "High risk".
+
 ## [0.154.4] — 2026-12-06
 
 - FINC-284 Added a withdrawal rate slider to the retirement calculator, starting at 4%; it sets your annual spending and follows your spending and savings.
