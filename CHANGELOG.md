@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.154.2] — 2026-12-06
+
+- FINC-279 Fixed the retirement calculator showing a blank page on a return visit, stopped it jumping while it loads, and added its data sources and credits.
+
 ## [0.154.1] — 2026-12-06
 
 - FINC-280 Fixed the retirement chart: the PNG now says "1 income/expense item", and a share just under 100% reads ">99%" instead of "100%" beside "<1%".
