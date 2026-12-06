@@ -17,6 +17,11 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.154.3] — 2026-12-06
+
+- FINC-282 Added a site icon to every calculator page, so the browser no longer logs a missing favicon.ico error.
+- FINC-283 Fixed the retirement calculator showing "stocks must be a number" and no result for a mistyped link or damaged saved plan.
+
 ## [0.154.2] — 2026-12-06
 
 - FINC-279 Fixed the retirement calculator showing a blank page on a return visit, stopped it jumping while it loads, and added its data sources and credits.
