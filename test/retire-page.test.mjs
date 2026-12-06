@@ -228,7 +228,7 @@ test('the page cites its data sources and credits the calculator that inspired i
 
 test('the page declares its icon, so no missing favicon is logged to the console', () => {
   const html = readFileSync(new URL('retire.html', site), 'utf8');
-  assert.match(html, /<link rel="icon" href="data:," \/>/);
+  assert.match(html, /<link rel="icon" href="favicon\.svg" type="image\/svg\+xml" \/>/);
 });
 
 test('a returning visitor gets their stored plan back, not a blank page', () => {
