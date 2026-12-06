@@ -132,11 +132,14 @@ const SUMMARY = `${HELPERS}
 test('the headline and the four cards follow the inputs', () => {
   const run = check(`${SUMMARY}
     assert.equal($$('.retire-card').length, 4);
+    assert.match(card('rate'), /3\\.0%/);
+    assert.match(card('median'), /Median money left at age 8\\d/);
+    assert.match(card('worst'), /Retiring in \\d{4} or \\d{4}/);
+    type('retire-spending', 40000);
+    await wait();
     const before = odds();
     assert.ok($('retire-result').textContent.includes(before));
     assert.match(card('rate'), /4\\.0%/);
-    assert.match(card('median'), /Median money left at age 8\\d/);
-    assert.match(card('worst'), /Retiring in \\d{4} or \\d{4}/);
     type('retire-spending', 20000);
     await wait();
     assert.match($('retire-result').textContent, /You’re in great shape/);
@@ -153,6 +156,9 @@ test('the headline and the four cards follow the inputs', () => {
 test('suggestions show only for a risky plan, and tapping one applies it', () => {
   const run = check(`${SUMMARY}
     const nudges = () => $$('#retire-nudges button');
+    assert.equal($('retire-nudges').hidden, true);
+    type('retire-spending', 40000);
+    await wait();
     assert.equal($('retire-nudges').hidden, false);
     assert.equal(nudges().length, 3);
     const quoted = nudges()[0].textContent.match(/drops to (<?\\d+%)/)[1];
@@ -172,6 +178,8 @@ test('suggestions show only for a risky plan, and tapping one applies it', () =>
 
 test('a suggestion worked out for the old inputs cannot be tapped', () => {
   const run = check(`${SUMMARY}
+    type('retire-spending', 40000);
+    await wait();
     type('retire-spending', 60000);
     assert.ok($$('#retire-nudges button').length > 0);
     assert.ok($$('#retire-nudges button').every((b) => b.disabled));
@@ -198,8 +206,8 @@ test('the withdrawal rate slider sets spending, and follows spending and savings
   const run = check(`${SUMMARY}
     const rate = () => $('retire-rate').value;
     const slider = $('retire-rate').closest('.retire-field').querySelector('input[type=range]');
-    assert.equal(rate(), '4');
-    assert.equal(slider.value, '4');
+    assert.equal(rate(), '3');
+    assert.equal(slider.value, '3');
     slider.value = '5';
     slider.dispatchEvent(new Event('input', { bubbles: true }));
     assert.equal(rate(), '5');
@@ -222,7 +230,7 @@ test('the withdrawal rate slider sets spending, and follows spending and savings
     assert.equal(rate(), '60');
     assert.ok(!$('retire-rate').disabled && !slider.disabled);
     $('retire-reset').click();
-    assert.equal($('retire-rate').value, '4');
+    assert.equal($('retire-rate').value, '3');
   `);
   assert.equal(run.status, 0, run.stderr);
 });

@@ -20,7 +20,8 @@ const read = (name) =>
 const market = read('shiller');
 const mortality = read('mortality');
 
-const plan = (over = {}) => ({ ...defaults(), ...over });
+// A plan that runs out in some histories; the defaults are deliberately calmer.
+const plan = (over = {}) => ({ ...defaults(), spending: 40000, ...over });
 const run = (state) => {
   const result = simulate(toEngine(state), market, { perCycle: true });
   return { result, combined: combine(result, mortality, state) };
@@ -171,4 +172,8 @@ test('with nothing to spend less of, there is no spending suggestion', () => {
     ],
   });
   assert.ok(!suggest(state, market, mortality).some((s) => 'spending' in s.patch));
+});
+
+test('the untouched default plan does not open on high risk', () => {
+  assert.notEqual(level(risk(defaults())), 'high');
 });

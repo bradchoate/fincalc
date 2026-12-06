@@ -38,7 +38,7 @@ test('defaults match the spec and run through the engine', () => {
       v.taxRate,
       v.fee,
     ],
-    [1000000, 40000, 55, 60, 40, 0, 'F', 100, 15, 0.1],
+    [1000000, 30000, 55, 60, 40, 0, 'F', 100, 15, 0.1],
   );
   assert.equal(activeMix(v), 'balanced');
   const r = simulate(toEngine(v), data);
@@ -46,7 +46,7 @@ test('defaults match the spec and run through the engine', () => {
 });
 
 test('withdrawal rate tones', () => {
-  assert.equal(withdrawalRate(defaults()), 4);
+  assert.equal(withdrawalRate(defaults()), 3);
   assert.equal(rateTone(3.5), 'good');
   assert.equal(rateTone(3.6), 'warn');
   assert.equal(rateTone(5), 'warn');
@@ -119,12 +119,12 @@ test('a stored mix value that is not a number falls back to the default', () => 
   assert.deepEqual(mix({ stocks: 70, cash: 'abc' }), [70, 30, 0]);
 });
 
-test('the withdrawal rate defaults to 4% and sets the yearly spending', () => {
-  assert.equal(RATE.default, 4);
+test('the withdrawal rate defaults to 3% and sets the yearly spending', () => {
+  assert.equal(RATE.default, 3);
   assert.equal(withdrawalRate(defaults()), RATE.default);
   assert.equal(setWithdrawalRate(defaults(), 5).spending, 50000);
   assert.equal(setWithdrawalRate({ ...defaults(), balance: 1234567 }, 3.3).spending, 40741);
   // Spending keeps its own range, and with no savings there is nothing to take a share of.
   assert.equal(setWithdrawalRate({ ...defaults(), balance: 10000000 }, 10).spending, 500000);
-  assert.equal(setWithdrawalRate({ ...defaults(), balance: 0 }, 5).spending, 40000);
+  assert.equal(setWithdrawalRate({ ...defaults(), balance: 0 }, 5).spending, 30000);
 });

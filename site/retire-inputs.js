@@ -20,7 +20,7 @@ export const CORE = [
     min: 0,
     max: 500000,
     step: 1000,
-    default: 40000,
+    default: 30000,
     hint: 'What you want to spend each year, after taxes. Taxes on withdrawals are added on top using the tax rate below.',
   },
   {
@@ -45,7 +45,7 @@ export const RATE = {
   max: 100,
   sliderMax: 10,
   step: 0.1,
-  default: 4,
+  default: 3,
   hint: 'Your yearly spending as a share of your savings, before the tax added on top. Moving it changes your annual spending. 4% is a common rule of thumb.',
 };
 
