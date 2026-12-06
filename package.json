@@ -1,6 +1,6 @@
 {
   "name": "fincalc",
-  "version": "0.154.3",
+  "version": "0.154.4",
   "private": true,
   "description": "Paul's Financial Calculators",
   "type": "module",

@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.154.4] — 2026-12-06
+
+- FINC-284 Added a withdrawal rate slider to the retirement calculator, starting at 4%; it sets your annual spending and follows your spending and savings.
+
 ## [0.154.3] — 2026-12-06
 
 - FINC-282 Added a site icon to every calculator page, so the browser no longer logs a missing favicon.ico error.
