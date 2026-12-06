@@ -77,25 +77,49 @@ function runCycle(v, data, startIndex, years, balances, visit) {
     if (failedYear < 0) {
       // Real balance at the start of the year, against the starting balance.
       if (flex) cut = (balance / cumulative) * 100 < flex.threshold * v.balance;
-      let need = v.spending * (flex && cut ? 1 - pct(flex.cut) : 1) * cumulative;
+      const lifestyle = v.spending * (flex && cut ? 1 - pct(flex.cut) : 1) * cumulative;
+      let need = lifestyle;
+      let income = 0;
+      let expense = 0;
       for (const x of v.extras)
-        if (age >= x.fromAge && age < x.toAge)
-          need -= x.amount * (x.inflationAdjusted === false ? 1 : cumulative);
+        if (age >= x.fromAge && age < x.toAge) {
+          const amount = x.amount * (x.inflationAdjusted === false ? 1 : cumulative);
+          need -= amount;
+          if (amount > 0) income += amount;
+          else expense -= amount;
+        }
       // Income beyond the spending is saved, untaxed.
       const withdrawal = need > 0 ? need * gross : need;
       balance -= withdrawal;
+      let feePaid = 0;
       if (balance < 0) {
         balance = 0;
         failedYear = t;
       } else {
         balance *= ws * (1 + data.stocks[i]) + wb * (1 + data.bonds[i]) + wc * (1 + data.cash[i]);
-        balance -= balance * fee;
+        feePaid = balance * fee;
+        balance -= feePaid;
       }
       cumulative *= 1 + data.inflation[i];
-      if (visit) visit(t, { age, balance, cumulative, withdrawal, spending: need, cut, i });
+      if (visit)
+        visit(t, {
+          age,
+          balance,
+          cumulative,
+          withdrawal,
+          spending: need,
+          lifestyle,
+          income,
+          expense,
+          tax: need > 0 ? withdrawal - need : 0,
+          fee: feePaid,
+          cut,
+          i,
+        });
     } else if (visit) {
       cumulative *= 1 + data.inflation[i];
-      visit(t, { age, balance: 0, cumulative, withdrawal: 0, spending: 0, cut: false, i });
+      const none = { balance: 0, withdrawal: 0, spending: 0, lifestyle: 0, income: 0 };
+      visit(t, { age, cumulative, ...none, expense: 0, tax: 0, fee: 0, cut: false, i });
     }
     if (balances) {
       balances.nominal[t] = failedYear >= 0 && t >= failedYear ? -1 : balance;
@@ -112,7 +136,9 @@ function runCycle(v, data, startIndex, years, balances, visit) {
 // the number of cycles in it that year (the counts add up to `cycles`), plus
 // results per cycle when `perCycle` is true: [{ startYear, failed,
 // failedAge, rows: [{ year, age, stocks, bonds, cash, inflation, spending,
-// withdrawal, balance, realBalance }] }].
+// withdrawal, lifestyle, income, expense, tax, fee, balance, realBalance }] }].
+// `lifestyle` is the year's spending before extras, `spending` what is still
+// needed after them, and all money in a row is nominal except realBalance.
 export function simulate(inputs, data, { perCycle = false } = {}) {
   const v = checked(inputs);
   const years = v.endAge - v.retireAge;
@@ -141,6 +167,11 @@ export function simulate(inputs, data, { perCycle = false } = {}) {
             inflation: data.inflation[r.i],
             spending: r.spending,
             withdrawal: r.withdrawal,
+            lifestyle: r.lifestyle,
+            income: r.income,
+            expense: r.expense,
+            tax: r.tax,
+            fee: r.fee,
             balance: r.balance,
             realBalance: r.balance / r.cumulative,
           })

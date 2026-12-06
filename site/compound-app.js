@@ -14,6 +14,8 @@ import { groupWhileTyping } from './grouping.js';
 import { csvFilename, tableCsv } from './export.js';
 import { groupAmount } from './mortgage.js';
 import { spinPaths, spinSummary, spinSummaryHtml } from './compound-spin.js';
+import { CORE } from './retire-inputs.js';
+import { retirementLink } from './retire-link.js';
 import {
   contribUnit,
   contributes,
@@ -538,6 +540,23 @@ function rateBreakdown(v) {
 // The age to label the chart and table with: the entered age, or null when none is set.
 const ageOf = (v) => (hasAge(v) ? v.age : null);
 
+// The way on to the retirement calculator, carrying the projected balance. That calculator works
+// in today's dollars, so the balance is converted whichever basis this page is showing.
+function retireCta(v, nominal) {
+  const balance = Math.round(inTodaysDollars(nominal, v.inflation).futureValue);
+  const href = retirementLink({
+    balance,
+    retireAge: hasAge(v) ? v.age + termMonths(v) / 12 : null,
+  });
+  if (!href) return '';
+  const most = CORE.find((f) => f.id === 'balance').max;
+  const carried =
+    balance > most
+      ? `Starts with ${money(most)}, the most that calculator takes.`
+      : `Starts with ${money(balance)}, your projected balance in today's dollars.`;
+  return `<p class="m-strip no-print"><a id="compound-retire-link" href="${href.replace('&', '&amp;')}">Planning to retire? See if your money will last →</a> ${carried}</p>`;
+}
+
 // The schedule under the results: one row per year or per month, with a CSV of whatever is showing and a print button.
 let schedule = null;
 let scheduleView = 'yearly';
@@ -797,6 +816,7 @@ function render() {
       <div class="m-tile"><h3>Total contributed</h3><p class="m-big">${money(r.contributed)}</p><p>${money(v.start)} to start plus ${contributionPhrase(v, money)}${v.monthly > 0 && v.stepUp > 0 ? `, rising ${v.stepUp}% a year` : ''}${v.annual > 0 && v.annualStepUp > 0 ? `, the lump sum rising ${v.annualStepUp}% a year` : ''}${contributes(v) && contributionMonths(v) < termMonths(v) ? `${v.stepUp > 0 || v.annualStepUp > 0 ? ',' : ''} for ${monthsText(contributionMonths(v))}` : ''}</p></div>
       <div class="m-tile"><h3>${today ? 'Growth after inflation' : 'Total interest earned'}</h3><p class="m-big m-better">${money(r.interest)}</p><p>${today ? "Balance in today's dollars minus what you put in" : taking ? 'All interest earned, including what was withdrawn' : `${share}% of the final balance`}</p></div>
     </div>
+    ${retireCta(v, nominal)}
     ${breakdown}
     <div class="m-table-wrap"><table class="m-table m-stack"><caption>What your choices are worth (change one at a time)</caption>
       <thead><tr><th scope="col">Choice</th><th scope="col">You chose</th><th scope="col">Instead</th><th scope="col">Future value${unit}</th><th scope="col">Difference</th></tr></thead>

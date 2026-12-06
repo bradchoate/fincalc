@@ -1,4 +1,5 @@
-// The retirement calculator page: the inputs panel, the plain-English answer and the chart.
+// The retirement calculator page: the inputs panel, the plain-English answer, the chart, and
+// sharing, downloading and printing the plan.
 import { combine } from './mortality.js';
 import { simulate } from './retire.js';
 import { createChart } from './retire-chart.js';
@@ -17,17 +18,21 @@ import {
   newRow,
   problems,
   rateTone,
-  restore,
   rowProblem,
   setMix,
   toEngine,
   withdrawalRate,
 } from './retire-inputs.js';
+import { COMPOUND_INPUTS_KEY } from './compound.js';
+import { cyclesCsv, oddsCsv } from './retire-export.js';
+import { compoundGoalLink, encodePlan, readPlan, shareTitle } from './retire-link.js';
 import { suggest, summarize } from './retire-summary.js';
 import { createSummary } from './retire-summary-view.js';
 
 const KEY = 'fincalc.retire.inputs';
 const SUGGEST_AFTER_MS = 200;
+// Browsers limit how often the address may change, and a slider drag changes the plan constantly.
+const ADDRESS_AFTER_MS = 300;
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
@@ -50,10 +55,55 @@ const [data, mortality] = await Promise.all([
   load('data/mortality.json'),
 ]);
 
+function stored(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+let saved = null;
+try {
+  saved = JSON.parse(stored(KEY) ?? 'null');
+} catch {
+  /* no stored plan */
+}
+// A link beats the plan stored here, and is not itself stored until something is changed.
+const link = readPlan(location.search, saved && restore(saved));
+let state = link.state;
+let view = link.view;
+
+let addressTimer = 0;
+const address = () => {
+  const url = new URL(location.href);
+  url.search = encodePlan(state, view);
+  url.hash = '';
+  return url.href;
+};
+// Keeps the address bar holding the plan on screen, so it can always be copied.
+function writeAddress() {
+  clearTimeout(addressTimer);
+  addressTimer = 0;
+  try {
+    history.replaceState(null, '', address());
+  } catch {
+    /* not allowed here */
+  }
+}
+function queueAddress() {
+  clearTimeout(addressTimer);
+  addressTimer = setTimeout(writeAddress, ADDRESS_AFTER_MS);
+}
+
 const chart = createChart($('retire-chart'), {
+  initial: view,
   onDollars(real) {
     state.real = real;
     changed({ rebuild: true });
+  },
+  onView(next) {
+    view = next;
+    queueAddress();
   },
 });
 
@@ -65,13 +115,6 @@ const summaryView = createSummary(
   },
 );
 
-let state = defaults();
-try {
-  state = restore(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
-} catch {
-  /* no stored plan */
-}
-
 let timer = 0;
 let suggestTimer = 0;
 function changed({ rebuild = false, focus } = {}) {
@@ -82,6 +125,7 @@ function changed({ rebuild = false, focus } = {}) {
   } catch {
     /* storage unavailable */
   }
+  queueAddress();
   if (rebuild) build(focus);
   else refreshReadouts();
   // Throttle rather than debounce: a slider drag keeps updating the result.
@@ -411,6 +455,9 @@ function showResult() {
   const issues = problems(state).filter((p) => !p.field.startsWith('row'));
   const engine = toEngine(state);
   const fail = (message) => {
+    latest = null;
+    $('retire-share').hidden = true;
+    $('retire-print-inputs').textContent = '';
     chart.hide();
     summaryView.message(message);
   };
@@ -426,8 +473,13 @@ function showResult() {
   if (!mortality)
     return fail(`${lasted} The life tables could not be loaded, so there is no chart or summary.`);
   const combined = combine(r, mortality, state);
-  summaryView.show(summarize(state, r, combined, mortality), state, lasted);
-  showChart(engine, r, combined);
+  const summary = summarize(state, r, combined, mortality);
+  summaryView.show(summary, state, lasted);
+  const model = chartModel(r, combined, engine);
+  const details = keyInputs(engine);
+  showChart(model, r, details);
+  latest = { result: r, model, risk: summary.risk };
+  showShare(details);
   // Trying every change takes many runs, so wait until the inputs settle.
   clearTimeout(suggestTimer);
   suggestTimer = setTimeout(
@@ -436,27 +488,84 @@ function showResult() {
   );
 }
 
-function showChart(engine, r, combined) {
+// The inputs in a line, for the downloaded picture and the printed page.
+function keyInputs(engine) {
   const sex = SEXES.find((s) => s.value === state.sex).label;
   const health = HEALTH.find((h) => h.value === state.health).label.toLowerCase();
-  chart.update(chartModel(r, combined, engine), {
+  return [
+    `Savings ${short(state.balance)}`,
+    `spending ${short(state.spending)} a year`,
+    `age ${state.retireAge} to ${state.endAge}`,
+    `${state.stocks}/${state.bonds}/${state.cash} stocks/bonds/cash`,
+    `tax ${state.taxRate}%`,
+    `fees ${state.fee}%`,
+    ...(state.flexCut > 0
+      ? [`cuts ${state.flexCut}% below ${state.flexThreshold}% of savings`]
+      : []),
+    ...(engine.extras.length ? [`${engine.extras.length} income/expense items`] : []),
+    `${sex.toLowerCase()}, ${health} life table`,
+  ].join(' · ');
+}
+
+function showChart(model, r, details) {
+  chart.update(model, {
     real: state.real,
     title: `Money lasted in ${Math.round(r.successRate * 100)}% of historical cycles`,
-    details: [
-      `Savings ${short(state.balance)}`,
-      `spending ${short(state.spending)} a year`,
-      `age ${state.retireAge} to ${state.endAge}`,
-      `${state.stocks}/${state.bonds}/${state.cash} stocks/bonds/cash`,
-      `tax ${state.taxRate}%`,
-      `fees ${state.fee}%`,
-      ...(state.flexCut > 0
-        ? [`cuts ${state.flexCut}% below ${state.flexThreshold}% of savings`]
-        : []),
-      ...(engine.extras.length ? [`${engine.extras.length} income/expense items`] : []),
-      `${sex.toLowerCase()}, ${health} life table`,
-    ].join(' · '),
+    details,
   });
 }
+
+// What the share, download and cross-link controls say about the plan on screen.
+let latest = null;
+function showShare(details) {
+  $('retire-share').hidden = false;
+  $('retire-share-status').textContent = '';
+  $('retire-print-inputs').textContent = details;
+  const goal = $('retire-goal-link');
+  goal.href = compoundGoalLink(state.balance, stored(COMPOUND_INPUTS_KEY) ?? '');
+  goal.textContent = `How do I get to ${money(state.balance)}? → Compound interest calculator`;
+}
+
+function download(name, text) {
+  const a = el('a', {
+    href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })),
+    download: name,
+  });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// A phone gets its share sheet; anything else gets the link on the clipboard.
+async function share() {
+  writeAddress();
+  const url = address();
+  const status = $('retire-share-status');
+  status.textContent = '';
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    const title = shareTitle(latest.risk);
+    try {
+      return await navigator.share({ title, text: title, url });
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      /* no share sheet after all: copy instead */
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    status.textContent = 'Link copied.';
+  } catch {
+    status.textContent = 'Copy failed; copy the address from the browser bar instead.';
+  }
+}
+
+$('retire-share-button').addEventListener('click', share);
+$('retire-csv-years').addEventListener('click', () =>
+  download('retirement-every-year.csv', cyclesCsv(latest.result)),
+);
+$('retire-csv-odds').addEventListener('click', () =>
+  download('retirement-odds-by-age.csv', oddsCsv(latest.model, state.real ? 'real' : 'nominal')),
+);
+$('retire-print').addEventListener('click', () => print());
 
 $('retire-add-income').dataset.fk = 'add-income';
 $('retire-add-expense').dataset.fk = 'add-expense';
@@ -475,3 +584,4 @@ $('retire-reset').addEventListener('click', () => {
 
 build();
 showResult();
+writeAddress();

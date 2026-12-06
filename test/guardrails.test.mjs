@@ -74,7 +74,14 @@ test('Copy link, Print and Reset exist on both pages', () => {
 test('the calculators stay linked from the menu, compound interest first', () => {
   assert.deepEqual(
     CALCULATORS.map((c) => c.href),
-    ['compound.html', 'index.html', 'rent-vs-own.html', 'mortgage.html', 'loan-vs-sell.html'],
+    [
+      'compound.html',
+      'index.html',
+      'rent-vs-own.html',
+      'mortgage.html',
+      'loan-vs-sell.html',
+      'retire.html',
+    ],
   );
 });
 

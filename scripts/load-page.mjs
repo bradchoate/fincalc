@@ -1,4 +1,5 @@
-// Loads one HTML page in jsdom and runs its module scripts: node scripts/load-page.mjs <page.html>
+// Loads one HTML page in jsdom and runs its module scripts:
+// node scripts/load-page.mjs <page.html> [?query or #fragment]
 // Exits 1 on a script error. One page per process, because the scripts run against Node's globals.
 import { readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
@@ -30,7 +31,7 @@ virtualConsole.on('jsdomError', (error) => {
 });
 
 const { window } = new JSDOM(readFileSync(path, 'utf8'), {
-  url: `https://fincalc.test/${basename(path)}`,
+  url: `https://fincalc.test/${basename(path)}${process.argv[3] ?? ''}`,
   pretendToBeVisual: true,
   virtualConsole,
 });

@@ -305,6 +305,71 @@
   }
 }
 
+.retire-share {
+  margin: 0 0 1.5rem;
+}
+.retire-share .m-actions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.retire-share button {
+  min-height: 2.75rem;
+}
+
+/* One page on paper: the answer, the cards, the chart and the inputs behind them. */
+@media print {
+  @page {
+    margin: 1cm;
+  }
+  .m-intro,
+  .menu,
+  .retire-nudges,
+  .retire-share,
+  .retire-form,
+  .retire-how,
+  .retire-chart .retire-chips,
+  .retire-chart .field-note,
+  .retire-chart details,
+  .retire-chart .m-actions {
+    display: none !important;
+  }
+  /* Dark-screen colours would print faintly on white. */
+  .retire-result,
+  .retire-cards {
+    --tone-good: #1e7040;
+    --tone-warn: #8a5a00;
+    --tone-bad: #b32d1f;
+  }
+  .retire-card-note,
+  .disclaimer {
+    color: #444 !important;
+  }
+  .retire-gauge {
+    background: #ddd;
+  }
+  .retire-headline {
+    font-size: 1.1rem;
+  }
+  .retire-card-row {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .retire-card-value {
+    font-size: 1.35rem;
+  }
+  .retire-result,
+  .retire-cards,
+  .retire-chart {
+    break-inside: avoid;
+    margin-bottom: 0.5rem;
+  }
+  .disclaimer {
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+  }
+}
+
 /* The outcome chart. Its colours are drawn into the SVG by retire-chart.js. */
 .retire-chart {
   margin: 0 0 1.5rem;

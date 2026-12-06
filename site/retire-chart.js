@@ -290,15 +290,21 @@ const el = (tag, props = {}, ...kids) => {
 const button = (label, props = {}) =>
   el('button', { type: 'button', className: 'ghost', textContent: label, ...props });
 
+// The size the chart is drawn at on paper, whatever the screen it was printed from.
+const PRINT_SIZE = { width: 660, height: 320 };
+
 // Builds the chart inside `root`. onDollars(real) is called when the dollars
 // toggle is pressed; the page owns that choice and passes it back to update().
+// `initial` is the view to start in, { view, hideDead, table }, and onView is
+// called with the same shape whenever the reader changes it.
 // Returns { update(model, { real, title, details }), hide() }.
-export function createChart(root, { onDollars }) {
+export function createChart(root, { onDollars, onView, initial }) {
   let model = null;
   let info = { title: '', details: '' };
-  let view = 'outcomes';
+  let view = initial.view;
   let mode = 'real';
-  let hideDead = false;
+  let hideDead = initial.hideDead;
+  let printing = false;
   let drawn = null; // what stackedSvg / spaghettiSvg returned for the plot on screen
   let shown = null; // { ages, values } on screen, to animate from
   let active = null; // { age: point index, cycle: index } under the crosshair
@@ -338,6 +344,7 @@ export function createChart(root, { onDollars }) {
   hideButton.addEventListener('click', () => {
     hideDead = !hideDead;
     render({ animate: true });
+    report();
   });
   const dollarButtons = [
     ["Today's $", true],
@@ -366,7 +373,12 @@ export function createChart(root, { onDollars }) {
   table.setAttribute('aria-label', 'Chart data table');
   const details = el('details', {}, el('summary', { textContent: 'Show the data as a table' }));
   details.append(table);
-  details.addEventListener('toggle', renderTable);
+  details.open = initial.table;
+  const report = () => onView({ view, hideDead, table: details.open });
+  details.addEventListener('toggle', () => {
+    renderTable();
+    report();
+  });
 
   const status = el('span', { role: 'status' });
   const save = button('Download PNG');
@@ -390,6 +402,7 @@ export function createChart(root, { onDollars }) {
   );
 
   function size() {
+    if (printing) return PRINT_SIZE;
     const width = Math.round(canvas.clientWidth) || 343;
     return { width, height: Math.round(Math.min(440, Math.max(280, width * 0.6))) };
   }
@@ -424,7 +437,7 @@ export function createChart(root, { onDollars }) {
         ? `Each age shows the chance of each outcome, from ${model.cycles.length} historical cycles and the life table. "Start" is your savings at retirement.`
         : `One line per historical cycle (${model.cycles.length} of them), in ${dollarsText(mode)}. Life expectancy is not part of this view.`;
 
-    const opts = { ...size(), mode, hideDead, dark: dark.matches };
+    const opts = { ...size(), mode, hideDead, dark: dark.matches && !printing };
     if (view === 'outcomes') {
       const ages = model.points.map((p) => p.age);
       const target = model.points.map((p) => shares(p, mode, hideDead));
@@ -596,6 +609,7 @@ export function createChart(root, { onDollars }) {
     view = next;
     clear();
     render();
+    report();
   }
 
   let width = 0;
@@ -606,6 +620,16 @@ export function createChart(root, { onDollars }) {
     }
   }).observe(canvas);
   dark.addEventListener('change', () => render());
+  // Paper gets the light drawing, at a size that fits the page.
+  for (const [event, on] of [
+    ['beforeprint', true],
+    ['afterprint', false],
+  ])
+    addEventListener(event, () => {
+      printing = on;
+      clear();
+      render();
+    });
 
   return {
     update(next, { real, title, details: inputs }) {

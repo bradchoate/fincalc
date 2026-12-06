@@ -5,6 +5,7 @@ export const CALCULATORS = [
   { href: 'rent-vs-own.html', label: 'Rent vs own: should you buy a home?' },
   { href: 'mortgage.html', label: 'Variable-rate mortgage' },
   { href: 'loan-vs-sell.html', label: 'Stock-backed loan vs. selling shares' },
+  { href: 'retire.html', label: 'Retirement: will your money last?' },
 ];
 
 export function menuHtml(currentHref, calculators = CALCULATORS) {
