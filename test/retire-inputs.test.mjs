@@ -46,7 +46,7 @@ test('defaults match the spec and run through the engine', () => {
 });
 
 test('withdrawal rate tones', () => {
-  assert.equal(withdrawalRate(defaults()), 3);
+  assert.equal(withdrawalRate({ ...defaults(), taxRate: 0 }), 3);
   assert.equal(rateTone(3.5), 'good');
   assert.equal(rateTone(3.6), 'warn');
   assert.equal(rateTone(5), 'warn');
@@ -119,12 +119,25 @@ test('a stored mix value that is not a number falls back to the default', () => 
   assert.deepEqual(mix({ stocks: 70, cash: 'abc' }), [70, 30, 0]);
 });
 
-test('the withdrawal rate defaults to 3% and sets the yearly spending', () => {
-  assert.equal(RATE.default, 3);
-  assert.equal(withdrawalRate(defaults()), RATE.default);
-  assert.equal(setWithdrawalRate(defaults(), 5).spending, 50000);
-  assert.equal(setWithdrawalRate({ ...defaults(), balance: 1234567 }, 3.3).spending, 40741);
+test('the default withdrawal rate is that of the default plan, and the rate sets spending', () => {
+  assert.equal(RATE.default, withdrawalRate(defaults()));
+  assert.equal(RATE.default.toFixed(2), '3.53');
+  assert.equal(setWithdrawalRate(defaults(), RATE.default).spending, 30000);
+  const untaxed = { ...defaults(), taxRate: 0 };
+  assert.equal(setWithdrawalRate(untaxed, 5).spending, 50000);
+  assert.equal(setWithdrawalRate({ ...untaxed, balance: 1234567 }, 3.3).spending, 40741);
   // Spending keeps its own range, and with no savings there is nothing to take a share of.
-  assert.equal(setWithdrawalRate({ ...defaults(), balance: 10000000 }, 10).spending, 500000);
-  assert.equal(setWithdrawalRate({ ...defaults(), balance: 0 }, 5).spending, 30000);
+  assert.equal(setWithdrawalRate({ ...untaxed, balance: 10000000 }, 10).spending, 500000);
+  assert.equal(setWithdrawalRate({ ...untaxed, balance: 0 }, 5).spending, 30000);
+});
+
+test('the withdrawal rate includes the tax taken on the spending', () => {
+  const v = { ...defaults(), balance: 5040000, spending: 275000, taxRate: 15 };
+  assert.equal(Math.round(withdrawalRate(v) * 10) / 10, 6.4);
+  assert.equal(setWithdrawalRate({ ...v, taxRate: 20 }, 5).spending, 201600);
+  // The slider and the readout agree, with or without tax.
+  for (const taxRate of [0, 15, 60]) {
+    const w = setWithdrawalRate({ ...v, taxRate }, 4);
+    assert.ok(Math.abs(withdrawalRate(w) - 4) < 0.01);
+  }
 });

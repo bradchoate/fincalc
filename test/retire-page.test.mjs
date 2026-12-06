@@ -132,20 +132,21 @@ const SUMMARY = `${HELPERS}
 test('the headline and the four cards follow the inputs', () => {
   const run = check(`${SUMMARY}
     assert.equal($$('.retire-card').length, 4);
-    assert.match(card('rate'), /3\\.0%/);
+    assert.match(card('rate'), /3\\.5%/);
     assert.match(card('median'), /Median money left at age 8\\d/);
     assert.match(card('worst'), /Retiring in \\d{4} or \\d{4}/);
     type('retire-spending', 40000);
     await wait();
     const before = odds();
     assert.ok($('retire-result').textContent.includes(before));
-    assert.match(card('rate'), /4\\.0%/);
+    assert.match(card('rate'), /4\\.7%/);
+    assert.match(card('rate'), /spending, plus the tax taken on it, as a share of savings/);
     type('retire-spending', 20000);
     await wait();
     assert.match($('retire-result').textContent, /You’re in great shape/);
     assert.equal($('retire-result').dataset.level, 'good');
     assert.notEqual(odds(), before);
-    assert.match(card('rate'), /2\\.0%/);
+    assert.match(card('rate'), /2\\.4%/);
     type('retire-spending', 90000);
     await wait();
     assert.match($('retire-result').textContent, /High risk/);
@@ -206,6 +207,8 @@ test('the withdrawal rate slider sets spending, and follows spending and savings
   const run = check(`${SUMMARY}
     const rate = () => $('retire-rate').value;
     const slider = $('retire-rate').closest('.retire-field').querySelector('input[type=range]');
+    assert.equal(rate(), '3.53');
+    type('retire-taxRate', 0);
     assert.equal(rate(), '3');
     assert.equal(slider.value, '3');
     slider.value = '5';
@@ -230,7 +233,7 @@ test('the withdrawal rate slider sets spending, and follows spending and savings
     assert.equal(rate(), '60');
     assert.ok(!$('retire-rate').disabled && !slider.disabled);
     $('retire-reset').click();
-    assert.equal($('retire-rate').value, '3');
+    assert.equal($('retire-rate').value, '3.53');
   `);
   assert.equal(run.status, 0, run.stderr);
 });

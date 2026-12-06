@@ -35,8 +35,9 @@ export const CORE = [
   },
 ];
 
-// Not stored: it is annual spending as a share of savings, so setting it sets spending.
-// `max` limits what can be typed; the slider stops at `sliderMax`.
+// Not stored: it is annual spending plus the tax on it, as a share of savings, so setting it sets spending.
+// `max` limits what can be typed; the slider stops at `sliderMax`. `default` is set below, once
+// the default plan can be built.
 export const RATE = {
   id: 'rate',
   label: 'Withdrawal rate',
@@ -45,8 +46,7 @@ export const RATE = {
   max: 100,
   sliderMax: 10,
   step: 0.1,
-  default: 3,
-  hint: 'Your yearly spending as a share of your savings, before the tax added on top. Moving it changes your annual spending. 4% is a common rule of thumb.',
+  hint: 'Your yearly spending, plus the tax taken on it, as a share of your savings. Moving it changes your annual spending. 4% is a common rule of thumb.',
 };
 
 export const ADVANCED = [
@@ -149,16 +149,22 @@ export function newRow(type, label = 'Custom') {
   };
 }
 
+// Spending is after tax, so the portfolio pays it grossed up, as the engine does.
+const taxGross = (v) => 1 / (1 - Math.min(Math.max(Number(v.taxRate) || 0, 0), 99) / 100);
+
 // withdrawal rate as a percentage, or null when there are no savings.
 export function withdrawalRate(v) {
-  return v.balance > 0 ? (v.spending / v.balance) * 100 : null;
+  return v.balance > 0 ? ((v.spending * taxGross(v)) / v.balance) * 100 : null;
 }
 
 export function setWithdrawalRate(v, rate) {
   if (!(v.balance > 0)) return v;
   const field = CORE.find((f) => f.id === 'spending');
-  return { ...v, spending: clampField(field, Math.round((v.balance * rate) / 100)) };
+  return { ...v, spending: clampField(field, Math.round((v.balance * rate) / 100 / taxGross(v))) };
 }
+
+// A cleared rate box goes back to the default plan's rate.
+RATE.default = withdrawalRate(defaults());
 
 export function rateTone(rate) {
   if (rate === null) return 'none';

@@ -41,7 +41,9 @@ function rateCard(state) {
     'Withdrawal rate',
     `${rate.toFixed(1)}%`,
     gauge,
-    note(`${RATE_WORDS[tone]}: your yearly spending as a share of savings.`),
+    note(
+      `${RATE_WORDS[tone]}: your yearly spending, plus the tax taken on it, as a share of savings.`,
+    ),
   );
   out.dataset.tone = tone;
   return out;
