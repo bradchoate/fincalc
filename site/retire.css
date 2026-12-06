@@ -42,11 +42,6 @@
 .retire-problem {
   color: var(--warn);
 }
-.retire-rate {
-  grid-column: 1 / -1;
-  margin: 0;
-  font-weight: 600;
-}
 .retire-form,
 .retire-result,
 .retire-cards {
@@ -63,13 +58,13 @@
     --tone-bad: #ff8a95;
   }
 }
-.retire-rate[data-tone='good'] {
+.retire-rate[data-tone='good'] label {
   color: var(--tone-good);
 }
-.retire-rate[data-tone='warn'] {
+.retire-rate[data-tone='warn'] label {
   color: var(--tone-warn);
 }
-.retire-rate[data-tone='bad'] {
+.retire-rate[data-tone='bad'] label {
   color: var(--tone-bad);
 }
 .retire-chips {

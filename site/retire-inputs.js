@@ -35,6 +35,20 @@ export const CORE = [
   },
 ];
 
+// Not stored: it is annual spending as a share of savings, so setting it sets spending.
+// `max` limits what can be typed; the slider stops at `sliderMax`.
+export const RATE = {
+  id: 'rate',
+  label: 'Withdrawal rate',
+  kind: 'percent',
+  min: 0,
+  max: 100,
+  sliderMax: 10,
+  step: 0.1,
+  default: 4,
+  hint: 'Your yearly spending as a share of your savings, before the tax added on top. Moving it changes your annual spending. 4% is a common rule of thumb.',
+};
+
 export const ADVANCED = [
   {
     id: 'endAge',
@@ -138,6 +152,12 @@ export function newRow(type, label = 'Custom') {
 // withdrawal rate as a percentage, or null when there are no savings.
 export function withdrawalRate(v) {
   return v.balance > 0 ? (v.spending / v.balance) * 100 : null;
+}
+
+export function setWithdrawalRate(v, rate) {
+  if (!(v.balance > 0)) return v;
+  const field = CORE.find((f) => f.id === 'spending');
+  return { ...v, spending: clampField(field, Math.round((v.balance * rate) / 100)) };
 }
 
 export function rateTone(rate) {

@@ -194,6 +194,39 @@ test('a plan with no result shows no cards or suggestions', () => {
   assert.equal(run.status, 0, run.stderr);
 });
 
+test('the withdrawal rate slider sets spending, and follows spending and savings', () => {
+  const run = check(`${SUMMARY}
+    const rate = () => $('retire-rate').value;
+    const slider = $('retire-rate').closest('.retire-field').querySelector('input[type=range]');
+    assert.equal(rate(), '4');
+    assert.equal(slider.value, '4');
+    slider.value = '5';
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    assert.equal(rate(), '5');
+    assert.equal($('retire-spending').value, '50000');
+    await wait();
+    assert.match(card('rate'), /5\\.0%/);
+    type('retire-rate', 3.25);
+    assert.equal(rate(), '3.25');
+    assert.equal($('retire-spending').value, '32500');
+    type('retire-spending', 60000);
+    assert.equal(rate(), '6');
+    assert.equal(slider.value, '6');
+    type('retire-balance', 2000000);
+    assert.equal(rate(), '3');
+    assert.equal($('retire-spending').value, '60000');
+    type('retire-balance', 0);
+    assert.equal(rate(), '');
+    assert.ok($('retire-rate').disabled && slider.disabled);
+    type('retire-balance', 100000);
+    assert.equal(rate(), '60');
+    assert.ok(!$('retire-rate').disabled && !slider.disabled);
+    $('retire-reset').click();
+    assert.equal($('retire-rate').value, '4');
+  `);
+  assert.equal(run.status, 0, run.stderr);
+});
+
 test('the page explains how it works and carries the disclaimer', () => {
   const run = check(`${HELPERS}
     const how = document.getElementById('retire-how');

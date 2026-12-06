@@ -11,6 +11,7 @@ import {
   LABELS,
   MAX_ROWS,
   MIXES,
+  RATE,
   SEXES,
   activeMix,
   clampField,
@@ -21,6 +22,7 @@ import {
   restore,
   rowProblem,
   setMix,
+  setWithdrawalRate,
   toEngine,
   withdrawalRate,
 } from './retire-inputs.js';
@@ -162,9 +164,20 @@ function infoButton(label, hint) {
 }
 
 const readouts = [];
+// The number box being typed in, which must not be rewritten under the cursor.
+let typing = null;
 
-// A number box plus a slider kept in step, for one field.
-function numberField(f) {
+// A number box plus a slider kept in step, for one field. `read` and `write` are for a field that
+// is worked out from others rather than stored; `read` gives null when there is nothing to show.
+function numberField(
+  f,
+  {
+    read = () => state[f.id],
+    write = (value) => {
+      state[f.id] = value;
+    },
+  } = {},
+) {
   const id = `retire-${f.id}`;
   const wrap = el('div', { className: 'retire-field' });
   const unit = f.kind === 'money' ? '$' : f.kind === 'percent' ? '%' : 'years';
@@ -179,14 +192,12 @@ function numberField(f) {
     min: f.min,
     max: f.max,
     step: f.step,
-    value: state[f.id],
   });
   const range = el('input', {
     type: 'range',
     min: f.min,
-    max: f.max,
+    max: f.sliderMax ?? f.max,
     step: f.step,
-    value: state[f.id],
   });
   range.setAttribute('aria-label', f.label);
   const { b, p } = infoButton(f.label, { id, text: f.hint });
@@ -195,14 +206,18 @@ function numberField(f) {
   note.setAttribute('role', 'status');
   readouts.push(() => {
     note.textContent = problems(state).find((x) => x.field === f.id)?.message ?? '';
+    const value = read();
+    num.disabled = range.disabled = value === null;
+    if (num !== typing) num.value = value ?? '';
+    range.value = value ?? f.min;
   });
   wrap.append(top, el('span', {}, num, b), range, note);
   const set = (value, from) => {
     // Typing may pass through values out of range; clamp only once it is committed.
-    state[f.id] = clampField(f, value);
-    if (from !== num) num.value = state[f.id];
-    if (from !== range) range.value = state[f.id];
+    write(clampField(f, value));
+    typing = from === num ? num : null;
     changed();
+    typing = null;
   };
   range.addEventListener('input', () => set(range.value, range));
   num.addEventListener('input', () => {
@@ -293,17 +308,21 @@ function choiceField(label, key, options) {
   return wrap;
 }
 
-function rateReadout() {
-  const p = el('p', { className: 'retire-rate', id: 'retire-rate' });
-  readouts.push(() => {
-    const rate = withdrawalRate(state);
-    p.dataset.tone = rateTone(rate);
-    p.textContent =
-      rate === null
-        ? 'Withdrawal rate: enter some savings'
-        : `Withdrawal rate: ${rate.toFixed(1)}% of savings per year`;
+function rateField() {
+  const wrap = numberField(RATE, {
+    read: () => {
+      const rate = withdrawalRate(state);
+      return rate === null ? null : Math.round(rate * 100) / 100;
+    },
+    write: (rate) => {
+      state = setWithdrawalRate(state, rate);
+    },
   });
-  return p;
+  wrap.classList.add('retire-rate');
+  readouts.push(() => {
+    wrap.dataset.tone = rateTone(withdrawalRate(state));
+  });
+  return wrap;
 }
 
 const HINTS = {
@@ -419,7 +438,7 @@ function build(focusKey = document.activeElement?.dataset?.fk) {
   core.append(
     numberField(CORE[0]),
     numberField(CORE[1]),
-    rateReadout(),
+    rateField(),
     numberField(CORE[2]),
     mixField(),
   );

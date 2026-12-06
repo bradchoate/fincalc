@@ -15,6 +15,8 @@ import {
   setMix,
   toEngine,
   withdrawalRate,
+  RATE,
+  setWithdrawalRate,
 } from '../site/retire-inputs.js';
 
 const data = JSON.parse(
@@ -115,4 +117,14 @@ test('a stored mix value that is not a number falls back to the default', () => 
   }
   assert.deepEqual(mix({ stocks: 'abc', cash: 10 }), [60, 30, 10]);
   assert.deepEqual(mix({ stocks: 70, cash: 'abc' }), [70, 30, 0]);
+});
+
+test('the withdrawal rate defaults to 4% and sets the yearly spending', () => {
+  assert.equal(RATE.default, 4);
+  assert.equal(withdrawalRate(defaults()), RATE.default);
+  assert.equal(setWithdrawalRate(defaults(), 5).spending, 50000);
+  assert.equal(setWithdrawalRate({ ...defaults(), balance: 1234567 }, 3.3).spending, 40741);
+  // Spending keeps its own range, and with no savings there is nothing to take a share of.
+  assert.equal(setWithdrawalRate({ ...defaults(), balance: 10000000 }, 10).spending, 500000);
+  assert.equal(setWithdrawalRate({ ...defaults(), balance: 0 }, 5).spending, 40000);
 });
