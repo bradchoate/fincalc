@@ -87,8 +87,13 @@ export function roundShares(values) {
   return out;
 }
 
-// A share that is there but rounds to nothing must not read as none.
-const pctText = (share, rounded) => (share > 1e-9 && rounded === 0 ? '<1%' : `${rounded}%`);
+// A share that is there but rounds to nothing must not read as none, and one that
+// is not quite everything must not read as 100% beside a "<1%" for the rest.
+const pctText = (share, rounded) => {
+  if (share > 1e-9 && rounded === 0) return '<1%';
+  if (share < 1 - 1e-9 && rounded === 100) return '>99%';
+  return `${rounded}%`;
+};
 
 export function money(n) {
   const units = [

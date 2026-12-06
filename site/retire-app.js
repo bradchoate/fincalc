@@ -502,7 +502,9 @@ function keyInputs(engine) {
     ...(state.flexCut > 0
       ? [`cuts ${state.flexCut}% below ${state.flexThreshold}% of savings`]
       : []),
-    ...(engine.extras.length ? [`${engine.extras.length} income/expense items`] : []),
+    ...(engine.extras.length
+      ? [`${engine.extras.length} income/expense ${engine.extras.length === 1 ? 'item' : 'items'}`]
+      : []),
     `${sex.toLowerCase()}, ${health} life table`,
   ].join(' · ');
 }

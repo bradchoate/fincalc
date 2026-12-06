@@ -129,6 +129,15 @@ test('the sentence for an age says who passed away, who is broke and who has mon
     living: { real: { ...point.living.real, broke: 0.001, under1: 0.249 } },
   };
   assert.match(pointSentence(rare, 'real', false), /<1% broke/);
+  const nearlyAll = {
+    ...point,
+    alive: 0.999,
+    living: { real: { broke: 0, under1: 0, under2: 0, under5: 0, over5: 1 } },
+  };
+  assert.match(
+    pointSentence(nearlyAll, 'real', false),
+    /<1% passed away · 0% broke · >99% alive with money/,
+  );
 });
 
 test('best, worst and median histories are picked and described', () => {
