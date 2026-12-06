@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.154.1] — 2026-12-06
+
+- FINC-280 Fixed the retirement chart: the PNG now says "1 income/expense item", and a share just under 100% reads ">99%" instead of "100%" beside "<1%".
+
 ## [0.154.0] — 2026-12-06
 
 - FINC-278 Added sharing to the retirement calculator: the address now holds your whole plan, with a "Share my plan" button, CSV downloads, a one-page print summary and a link preview image.
