@@ -18,6 +18,7 @@ import {
   newRow,
   problems,
   rateTone,
+  restore,
   rowProblem,
   setMix,
   toEngine,

@@ -10,18 +10,20 @@ import { fileURLToPath } from 'node:url';
 const loader = fileURLToPath(new URL('../scripts/load-page.mjs', import.meta.url));
 const site = new URL('../site/', import.meta.url);
 
-// Loads retire.html with an extra module that runs after the page script; its assertions throw on failure.
-function check(body) {
+// Loads retire.html with an extra module that runs after the page script; its assertions throw on
+// failure. `before` runs ahead of the page script, to set up what a visit starts with.
+function check(body, before = '') {
   const dir = mkdtempSync(join(tmpdir(), 'fincalc-retire-'));
   try {
     const html = readFileSync(new URL('retire.html', site), 'utf8')
       .replace('src="menu.js"', `src="${new URL('menu.js', site).href}"`)
       .replace(
         '<script type="module" src="retire-app.js"></script>',
-        `<script type="module" src="${new URL('retire-app.js', site).href}"></script><script type="module" src="check.mjs"></script>`,
+        `<script type="module" src="before.mjs"></script><script type="module" src="${new URL('retire-app.js', site).href}"></script><script type="module" src="check.mjs"></script>`,
       );
     writeFileSync(join(dir, 'page.html'), html);
     cpSync(new URL('data/', site), join(dir, 'data'), { recursive: true });
+    writeFileSync(join(dir, 'before.mjs'), `${before}\nexport {};\n`);
     writeFileSync(join(dir, 'check.mjs'), `${body}\nexport {};\n`);
     return spawnSync(process.execPath, [loader, join(dir, 'page.html')], {
       encoding: 'utf8',
@@ -201,4 +203,55 @@ test('the page explains how it works and carries the disclaimer', () => {
     assert.match(document.querySelector('.disclaimer').textContent, /not financial advice/i);
   `);
   assert.equal(run.status, 0, run.stderr);
+});
+
+test('the page cites its data sources and credits the calculator that inspired it', () => {
+  const run = check(`${HELPERS}
+    const text = (e) => e.textContent.replace(/\\s+/g, ' ');
+    const how = text(document.getElementById('retire-how'));
+    for (const words of [/Shiller/, /Social Security/, /Society of Actuaries/, /Engaging Data/])
+      assert.match(how, words);
+    const footer = document.querySelector('.retire-sources');
+    for (const words of [/Shiller/, /Social Security Administration/, /Society of Actuaries/])
+      assert.match(text(footer), words);
+    const links = [...document.querySelectorAll('a')].map((a) => a.href);
+    for (const url of [
+      'https://shillerdata.com/',
+      'https://www.ssa.gov/oact/STATS/table4c6.html',
+      'https://mort.soa.org/',
+      'https://engaging-data.com/will-money-last-retire-early/',
+    ])
+      assert.ok(links.includes(url), url);
+  `);
+  assert.equal(run.status, 0, run.stderr);
+});
+
+test('the page declares its icon, so no missing favicon is logged to the console', () => {
+  const html = readFileSync(new URL('retire.html', site), 'utf8');
+  assert.match(html, /<link rel="icon" href="data:," \/>/);
+});
+
+test('a returning visitor gets their stored plan back, not a blank page', () => {
+  const run = check(
+    `${HELPERS}
+    assert.equal(document.getElementById('retire-spending').value, '55000');
+    assert.match(document.getElementById('retire-result').textContent, /\\$55,000/);
+  `,
+    `localStorage.setItem('fincalc.retire.inputs', JSON.stringify({ spending: 55000 }));`,
+  );
+  assert.equal(run.status, 0, run.stderr);
+});
+
+test('the empty result holds a screen of room, so the form does not jump when data arrives', () => {
+  const html = readFileSync(new URL('retire.html', site), 'utf8');
+  const css = readFileSync(new URL('retire.css', site), 'utf8');
+  // :empty only matches with nothing at all between the tags.
+  assert.match(html, /<section id="retire-result"[^>]*><\/section>/);
+  assert.match(css, /\.retire-result:empty \{\s*min-height: 100vh;/);
+});
+
+test('the sources line stays off the printed summary', () => {
+  const css = readFileSync(new URL('retire.css', site), 'utf8');
+  const print = css.slice(css.indexOf('@media print'));
+  assert.match(print, /\.retire-sources,[\s\S]*?display: none !important/);
 });

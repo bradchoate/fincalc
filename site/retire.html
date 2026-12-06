@@ -28,6 +28,8 @@
       name="twitter:image"
       content="https://rightdesign.github.io/fincalc/retire-share-card.png"
     />
+    <!-- No icon yet: this stops the browser asking for a favicon.ico that is not there. -->
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="retire.css" />
     <script type="module" src="menu.js"></script>
@@ -120,12 +122,32 @@
             <strong>The headline.</strong> Under 5% risk is great shape, 5% to 15% is cutting it
             close, and over 15% is high risk. These are our rules of thumb.
           </li>
+          <li>
+            <strong>Sources.</strong> Market history is Prof. Robert Shiller&rsquo;s data, with
+            T-bill rates from FRED for cash (before 1934, the 10-year yield less one point). Life
+            tables come from the Social Security Administration (average) and the Society of
+            Actuaries (healthier and less healthy). They are today&rsquo;s death rates, with no
+            allowance for future improvement.
+          </li>
+          <li>
+            <strong>Inspiration.</strong> This calculator was inspired by Engaging Data&rsquo;s
+            <a href="https://engaging-data.com/will-money-last-retire-early/"
+              >Rich, Broke or Dead?</a
+            >
+            calculator. The design and code here are our own. Results differ somewhat from theirs,
+            mainly because our bond returns include price changes as well as interest.
+          </li>
         </ul>
       </details>
       <p class="disclaimer">
         Educational tool, not financial advice. Based on historical US market data
         (1871&ndash;present); past performance doesn&rsquo;t guarantee future results. Historical
         frequencies are not true probabilities.
+      </p>
+      <p class="disclaimer retire-sources">
+        Data: <a href="https://shillerdata.com/">Prof. Robert Shiller</a>, life tables from the
+        <a href="https://www.ssa.gov/oact/STATS/table4c6.html">Social Security Administration</a>
+        and the <a href="https://mort.soa.org/">Society of Actuaries</a>.
       </p>
     </main>
   </body>

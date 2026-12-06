@@ -293,6 +293,19 @@
 .retire-how li {
   margin: 0 0 0.5rem;
 }
+.retire-sources {
+  margin-top: 0.5rem;
+}
+/* The result stays empty until the market data arrives. Holding a screen of room keeps the form
+   below it from being painted in view and then jumping down. */
+.retire-result:empty {
+  min-height: 100vh;
+}
+/* The default link blue is too faint on the dark theme. */
+.retire-how a,
+.retire-sources a {
+  color: inherit;
+}
 @media (min-width: 48rem) {
   .retire-card-row {
     grid-auto-flow: row;
@@ -327,6 +340,7 @@
   .retire-share,
   .retire-form,
   .retire-how,
+  .retire-sources,
   .retire-chart .retire-chips,
   .retire-chart .field-note,
   .retire-chart details,
