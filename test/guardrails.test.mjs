@@ -81,6 +81,7 @@ test('the calculators stay linked from the menu, compound interest first', () =>
       'mortgage.html',
       'loan-vs-sell.html',
       'retire.html',
+      'fear.html',
     ],
   );
 });
