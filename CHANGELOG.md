@@ -17,6 +17,10 @@ every verified ticket, then in one following commit adds one
 largest `Bump:` in the batch. It pushes `master`, then the `deploy` hook runs
 `.github/workflows/pages.yml`, which publishes the site to GitHub Pages.
 
+## [0.155.0] — 2026-12-10
+
+- FINC-286 Added a "Market fear gauge" page to the calculator menu. It is a placeholder for now; the calculator itself comes later.
+
 ## [0.154.6] — 2026-12-06
 
 - FINC-285 Fixed the retirement calculator's "Withdrawal rate" stat and slider ignoring the tax rate, which made the rate look safer than the amount the plan actually withdraws.
